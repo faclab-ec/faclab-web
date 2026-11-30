@@ -124,17 +124,26 @@ export default function adminUsersFakeApi(server: Server) {
         return ok(userToResponse(updated))
     })
 
+    // Cierra sus sesiones (S9.4): el mock no las lleva
+    server.post('/api/admin/users/:id/revoke-sessions', (schema, request) => {
+        const id = Number(request.params.id)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (!(schema.db as any).usersData.find(id))
+            return err(404, 'NOT_FOUND', 'Usuario no encontrado')
+        return ok({ userId: id, revoked: 1 })
+    })
+
     server.post('/api/admin/users/:id/reset-password', (schema, request) => {
         const id = Number(request.params.id)
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const db = (schema.db as any).usersData
         if (!db.find(id)) return err(404, 'NOT_FOUND', 'Usuario no encontrado')
         const { newPassword } = JSON.parse(request.requestBody)
-        if (!newPassword || newPassword.length < 8) {
+        if (!newPassword || newPassword.length < 12) {
             return err(
                 422,
-                'VALIDATION_ERROR',
-                'La contraseña debe tener al menos 8 caracteres',
+                'WEAK_PASSWORD',
+                'password must be at least 12 characters',
                 'newPassword'
             )
         }

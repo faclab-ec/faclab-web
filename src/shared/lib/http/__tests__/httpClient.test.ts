@@ -206,6 +206,37 @@ describe('httpClient', () => {
         })
     })
 
+    it('SESSION_ENDED cierra la sesión y el login explica por qué (S9.4)', async () => {
+        const { adapter } = makeAdapter({
+            status: 401,
+            data: errorBody('SESSION_ENDED'),
+        })
+
+        await expect(httpClient.get('/x', { adapter })).rejects.toThrow()
+
+        // Sin intentar un refresh: la sesión ya no existe en el servidor
+        expect(adapter).toHaveBeenCalledTimes(1)
+        expect(useAuthStore.getState().accessToken).toBeNull()
+        expect(mockNavigate).toHaveBeenCalledWith(
+            '/sign-in?reason=session-ended',
+            { replace: true }
+        )
+    })
+
+    it('AUTHENTICATION_REQUIRED (401 sin token) cierra la sesión', async () => {
+        const { adapter } = makeAdapter({
+            status: 401,
+            data: errorBody('AUTHENTICATION_REQUIRED'),
+        })
+
+        await expect(httpClient.get('/x', { adapter })).rejects.toThrow()
+
+        expect(useAuthStore.getState().accessToken).toBeNull()
+        expect(mockNavigate).toHaveBeenCalledWith('/sign-in', {
+            replace: true,
+        })
+    })
+
     it('PASSWORD_CHANGE_REQUIRED redirige a /change-password sin cerrar sesión', async () => {
         const { adapter } = makeAdapter({
             status: 403,

@@ -1,4 +1,10 @@
 import { z } from 'zod'
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MAX_MESSAGE,
+    PASSWORD_MIN_LENGTH,
+    PASSWORD_MIN_MESSAGE,
+} from '@shared/lib/passwordPolicy'
 
 export const signInSchema = z.object({
     username: z
@@ -18,8 +24,8 @@ export const changePasswordSchema = z
         currentPassword: z.string().min(1, 'Ingresa tu contraseña actual'),
         newPassword: z
             .string()
-            .min(8, 'La nueva contraseña debe tener al menos 8 caracteres')
-            .max(128, 'La contraseña es demasiado larga'),
+            .min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_MESSAGE)
+            .max(PASSWORD_MAX_LENGTH, PASSWORD_MAX_MESSAGE),
         confirmNewPassword: z.string().min(1, 'Confirma tu nueva contraseña'),
     })
     .refine((data) => data.confirmNewPassword === data.newPassword, {

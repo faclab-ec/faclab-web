@@ -3,6 +3,7 @@ import Dialog from '@/components/ui/Dialog'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { notifySuccess, notifyError } from '@shared/ui/notify'
+import { weakPasswordMessage } from '@shared/lib/passwordPolicy'
 import generatePassword from '../lib/generatePassword'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -34,6 +35,7 @@ const ResetPasswordModal = ({
         handleSubmit,
         control,
         setValue,
+        setError,
         formState: { errors },
     } = useForm<ResetPasswordFormValues>({
         resolver: zodResolver(resetPasswordSchema),
@@ -63,7 +65,12 @@ const ResetPasswordModal = ({
             })
             setDone(true)
         } catch (err) {
-            notifyError(err, 'Error al resetear la contraseña')
+            const weak = weakPasswordMessage(err)
+            if (weak) {
+                setError('password', { message: weak })
+            } else {
+                notifyError(err, 'Error al resetear la contraseña')
+            }
         }
     }
 

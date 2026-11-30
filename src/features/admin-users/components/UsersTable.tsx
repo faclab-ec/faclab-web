@@ -37,6 +37,7 @@ interface UsersTableProps {
     onEditName: (user: AdminUserResponse) => void
     onBranches: (user: AdminUserResponse) => void
     onDeactivate: (user: AdminUserResponse) => void
+    onRevokeSessions: (user: AdminUserResponse) => void
     onActivate: (userId: number) => void
 }
 
@@ -55,6 +56,7 @@ const UsersTable = ({
     onEditName,
     onBranches,
     onDeactivate,
+    onRevokeSessions,
     onActivate,
 }: UsersTableProps) => {
     const columns: ColumnDef<AdminUserResponse>[] = [
@@ -146,6 +148,13 @@ const UsersTable = ({
                             onClick={() => onReset(user)}
                         >
                             Resetear
+                        </Button>
+                        <Button
+                            size="xs"
+                            variant="plain"
+                            onClick={() => onRevokeSessions(user)}
+                        >
+                            Cerrar sesiones
                         </Button>
                         {user.isActive ? (
                             <Button

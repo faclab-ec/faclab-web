@@ -82,6 +82,12 @@ export const protectedRoutes: Routes = [
         authority: [],
     },
     {
+        key: 'sessions',
+        path: '/sessions',
+        component: lazy(() => import('@features/auth/pages/SessionsPage')),
+        authority: [],
+    },
+    {
         key: 'accessDenied',
         path: '/access-denied',
         component: lazy(() => import('@features/auth/pages/AccessDeniedPage')),

@@ -5,6 +5,7 @@ import {
     HiOutlineKey,
     HiOutlineLogout,
     HiOutlineSwitchHorizontal,
+    HiOutlineDesktopComputer,
 } from 'react-icons/hi'
 import Avatar from '@/components/ui/Avatar'
 import Dropdown from '@/components/ui/Dropdown'
@@ -92,6 +93,15 @@ const UserDropdown = () => {
                     >
                         <HiOutlineKey className="text-lg text-gray-400" />
                         <span>Cambiar contraseña</span>
+                    </Link>
+                </Dropdown.Item>
+                <Dropdown.Item eventKey="sessions" className="px-0">
+                    <Link
+                        className="flex h-full w-full items-center gap-2 px-3"
+                        to="/sessions"
+                    >
+                        <HiOutlineDesktopComputer className="text-lg text-gray-400" />
+                        <span>Sesiones activas</span>
                     </Link>
                 </Dropdown.Item>
                 <Dropdown.Item

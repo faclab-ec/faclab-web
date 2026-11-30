@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import { ALL_ROLES } from '@/constants/roles.constant'
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MAX_MESSAGE,
+    PASSWORD_MIN_LENGTH,
+    PASSWORD_MIN_MESSAGE,
+} from '@shared/lib/passwordPolicy'
 
 export const createUserSchema = z.object({
     username: z
@@ -14,8 +20,8 @@ export const createUserSchema = z.object({
         .max(128, 'Máximo 128 caracteres'),
     password: z
         .string()
-        .min(8, 'Mínimo 8 caracteres')
-        .max(128, 'Máximo 128 caracteres'),
+        .min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_MESSAGE)
+        .max(PASSWORD_MAX_LENGTH, PASSWORD_MAX_MESSAGE),
     role: z
         .number({ error: 'Selecciona un rol' })
         .refine((v) => (ALL_ROLES as number[]).includes(v), {
@@ -32,7 +38,10 @@ export const userProfileSchema = z.object({
 export type UserProfileFormValues = z.infer<typeof userProfileSchema>
 
 export const resetPasswordSchema = z.object({
-    password: z.string().min(8, 'Mínimo 8 caracteres'),
+    password: z
+        .string()
+        .min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_MESSAGE)
+        .max(PASSWORD_MAX_LENGTH, PASSWORD_MAX_MESSAGE),
 })
 
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>

@@ -38,14 +38,21 @@ export const activateUser = (id: number) =>
 export const deactivateUser = (id: number) =>
     httpClient.post<DataResponse<AdminUserResponse>>(`${BASE}/${id}/deactivate`)
 
+// Cierra todas las sesiones del usuario en la empresa (S9.4): sus tokens dejan
+// de servir en segundos
+export const revokeUserSessions = (id: number) =>
+    httpClient.post<DataResponse<{ userId: number; revoked: number }>>(
+        `${BASE}/${id}/revoke-sessions`
+    )
+
 export const resetPassword = (id: number, data: ResetUserPasswordRequest) =>
     httpClient.post<DataResponse<AdminUserResponse>>(
         `${BASE}/${id}/reset-password`,
         data
     )
 
-// Sin sucursales, el usuario entra a todas. Rige desde su próximo login o
-// refresh (las lleva el access token).
+// Sin sucursales, el usuario entra a todas. Cambiarlas cierra sus sesiones en
+// la empresa (S9.4): vuelve a entrar con las nuevas.
 export const getUserBranches = (id: number) =>
     httpClient.get<DataResponse<UserBranchAccess>>(`${BASE}/${id}/branches`)
 

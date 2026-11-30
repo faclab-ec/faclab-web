@@ -9,6 +9,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import { REDIRECT_URL_KEY } from '@/constants/app.constant'
+import {
+    SESSION_ENDED_REASON,
+    SIGN_OUT_REASON_PARAM,
+} from '@shared/lib/auth/session'
 import useQuery from '@/utils/hooks/useQuery'
 import { isApiError } from '@/utils/errors/ApiError'
 import type { Session, TenantOption } from '@/@types/auth'
@@ -22,6 +26,9 @@ const LOGIN_LOCKED_MESSAGE =
 
 const SELECTION_EXPIRED_MESSAGE =
     'La elección de empresa venció. Ingresa tus credenciales de nuevo.'
+
+const SESSION_ENDED_MESSAGE =
+    'Tu sesión terminó. Vuelve a iniciar sesión para continuar.'
 
 type TenantSelectionStep = {
     selectionToken: string
@@ -143,6 +150,12 @@ const SignInForm = () => {
                     <>{message}</>
                 </Alert>
             )}
+            {!message &&
+                query.get(SIGN_OUT_REASON_PARAM) === SESSION_ENDED_REASON && (
+                    <Alert showIcon className="mb-4" type="info">
+                        {SESSION_ENDED_MESSAGE}
+                    </Alert>
+                )}
             <form onSubmit={handleSubmit(onSubmit)}>
                 <FormContainer>
                     <FormItem

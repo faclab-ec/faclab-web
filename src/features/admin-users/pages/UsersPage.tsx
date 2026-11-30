@@ -115,6 +115,7 @@ const UsersPage = () => {
                     onEditName={actions.openEditName}
                     onBranches={actions.openBranches}
                     onDeactivate={actions.openDeactivate}
+                    onRevokeSessions={actions.openRevokeSessions}
                     onActivate={actions.handleActivate}
                 />
             </Card>
@@ -159,8 +160,26 @@ const UsersPage = () => {
             >
                 <p>
                     ¿Desactivar a{' '}
-                    <strong>{actions.deactivateDialog.username}</strong>? Su
-                    sesión activa seguirá funcionando hasta que expire el token.
+                    <strong>{actions.deactivateDialog.username}</strong>? Sus
+                    sesiones en esta empresa se cierran de inmediato.
+                </p>
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                isOpen={actions.revokeDialog.open}
+                type="warning"
+                title="Cerrar sesiones"
+                confirmText="Cerrar sesiones"
+                cancelText="Cancelar"
+                onClose={actions.closeRevokeSessions}
+                onCancel={actions.closeRevokeSessions}
+                onConfirm={actions.handleRevokeSessionsConfirm}
+            >
+                <p>
+                    ¿Cerrar todas las sesiones de{' '}
+                    <strong>{actions.revokeDialog.username}</strong> en esta
+                    empresa? Tendrá que iniciar sesión de nuevo en cada equipo.
+                    Úsalo si perdió un equipo o su contraseña quedó expuesta.
                 </p>
             </ConfirmDialog>
         </>

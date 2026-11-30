@@ -16,7 +16,11 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { currentPlacement } from '@/stores/useWorkplaceStore'
 import { fromAxiosError, type ApiError } from '@/utils/errors/ApiError'
 import { navigateTo } from '@shared/lib/auth/navigationRef'
-import { forceSignOut, refreshSession } from '@shared/lib/auth/session'
+import {
+    forceSignOut,
+    refreshSession,
+    SESSION_ENDED_REASON,
+} from '@shared/lib/auth/session'
 
 type RetriableConfig = InternalAxiosRequestConfig & {
     _retried?: boolean
@@ -186,6 +190,16 @@ instance.interceptors.response.use(
                 }
             }
             case 'INVALID_TOKEN':
+                forceSignOut()
+                return Promise.reject(apiError)
+            // La sesión se cerró en el servidor (S9.4): logout en otro
+            // equipo, baja, cambio de rol, sucursales o contraseña, vida
+            // máxima. Ningún refresh la revive.
+            case 'SESSION_ENDED':
+                forceSignOut(SESSION_ENDED_REASON)
+                return Promise.reject(apiError)
+            // Sin token (401 desde S9.4; antes 403 PERMISSION_DENIED)
+            case 'AUTHENTICATION_REQUIRED':
                 forceSignOut()
                 return Promise.reject(apiError)
             case 'PERMISSION_DENIED':

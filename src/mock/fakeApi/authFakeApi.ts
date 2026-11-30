@@ -116,6 +116,23 @@ const err = (status: number, code: string, message: string, field?: string) =>
         {},
         { errors: [{ code, message, field: field ?? null }], meta: meta() }
     )
+// La política de contraseñas de faclab-core (S9.4): solo el largo
+const weakPassword = (reason: string) =>
+    new Response(
+        422,
+        {},
+        {
+            errors: [
+                {
+                    code: 'WEAK_PASSWORD',
+                    message: 'password must be at least 12 characters',
+                    field: null,
+                    reason,
+                },
+            ],
+            meta: meta(),
+        }
+    )
 const accessFor = (id: number) => `mock-access-${id}`
 // Una sola empresa con su matriz: el mock no simula la elección de empresa
 const MOCK_TENANT = {
@@ -197,7 +214,7 @@ export default function authFakeApi(server: Server) {
             request.requestHeaders['Authorization'] ?? null
         )
         if (id === null)
-            return err(400, 'PERMISSION_DENIED', 'Sin autorización')
+            return err(401, 'AUTHENTICATION_REQUIRED', 'Sin autorización')
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const user = (schema.db as any).usersData.find(id)
         if (!user) return err(400, 'INVALID_TOKEN', 'Token inválido')
@@ -219,7 +236,7 @@ export default function authFakeApi(server: Server) {
             request.requestHeaders['Authorization'] ?? null
         )
         if (id === null)
-            return err(400, 'PERMISSION_DENIED', 'Sin autorización')
+            return err(401, 'AUTHENTICATION_REQUIRED', 'Sin autorización')
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const user = (schema.db as any).usersData.find(id)
         if (!user) return err(400, 'INVALID_TOKEN', 'Token inválido')
@@ -231,13 +248,8 @@ export default function authFakeApi(server: Server) {
                 'Contraseña actual incorrecta'
             )
         }
-        if (!newPassword || newPassword.length < 8) {
-            return err(
-                422,
-                'VALIDATION_ERROR',
-                'La nueva contraseña debe tener al menos 8 caracteres',
-                'newPassword'
-            )
+        if (!newPassword || newPassword.length < 12) {
+            return weakPassword('too_short')
         }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ;(schema.db as any).usersData.update(id, {
@@ -246,4 +258,31 @@ export default function authFakeApi(server: Server) {
         })
         return new Response(204, {}, '')
     })
+
+    // Las sesiones activas (S9.4): solo la de este navegador
+    server.get('/api/auth/sessions', (schema, request) => {
+        const id = userIdFromAccessToken(
+            request.requestHeaders['Authorization'] ?? null
+        )
+        if (id === null)
+            return err(401, 'AUTHENTICATION_REQUIRED', 'Sin autorización')
+        const now = new Date()
+        return ok([
+            {
+                id: 1,
+                tenantId: MOCK_TENANT.id,
+                tenantName: MOCK_TENANT.tradeName ?? MOCK_TENANT.legalName,
+                createdAt: now.toISOString(),
+                lastUsedAt: now.toISOString(),
+                expiresAt: new Date(now.getTime() + 12 * 3600_000).toISOString(),
+                userAgent: navigator.userAgent,
+                ipAddress: '127.0.0.1',
+                current: true,
+            },
+        ])
+    })
+
+    server.post('/api/auth/sessions/revoke-others', () => ok({ revoked: 0 }))
+
+    server.post('/api/auth/sessions/:id/revoke', () => ok({ revoked: 1 }))
 }

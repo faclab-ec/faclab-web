@@ -7,7 +7,7 @@ import { fromAxiosError } from '@/utils/errors/ApiError'
  * Llamada de red a /auth/refresh, deduplicada: las peticiones concurrentes
  * comparten la misma promesa para no rotar el refresh token dos veces.
  *
- * El refresh token viaja en la cookie HttpOnly `faclab_refresh`, así que la
+ * El refresh token viaja en la cookie HttpOnly `__Secure-faclab_refresh`, así que la
  * petición no lleva cuerpo pero sí `withCredentials`. No guarda nada: quien
  * llama guarda el access token vía `useAuthStore` (ver `refreshSession` en
  * ./session.ts). Usa axios crudo para no pasar por los interceptores de

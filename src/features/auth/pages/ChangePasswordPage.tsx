@@ -5,6 +5,7 @@ import PasswordInput from '@/components/shared/PasswordInput'
 import useTimeOutMessage from '@/utils/hooks/useTimeOutMessage'
 import { useAuthStore, useSession } from '@/stores/useAuthStore'
 import { isApiError } from '@/utils/errors/ApiError'
+import { PASSWORD_HINT, weakPasswordMessage } from '@shared/lib/passwordPolicy'
 import { ROLE } from '@/constants/roles.constant'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -52,10 +53,13 @@ const ChangePasswordPage = () => {
                 navigate(appConfig.authenticatedEntryPath, { replace: true })
             }
         } catch (err) {
+            const weak = weakPasswordMessage(err)
             if (isApiError(err) && err.code === 'INVALID_CREDENTIALS') {
                 setError('currentPassword', {
                     message: 'Contraseña actual incorrecta',
                 })
+            } else if (weak) {
+                setError('newPassword', { message: weak })
             } else {
                 setErrorMessage(
                     isApiError(err)
@@ -109,7 +113,7 @@ const ChangePasswordPage = () => {
                     >
                         <PasswordInput
                             autoComplete="new-password"
-                            placeholder="Mínimo 8 caracteres"
+                            placeholder={PASSWORD_HINT}
                             invalid={!!errors.newPassword}
                             {...register('newPassword')}
                         />

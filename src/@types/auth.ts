@@ -20,6 +20,8 @@ export type ApiErrorItem = {
     code: string
     message: string
     field?: string | null
+    /** Por qué la política rechazó una contraseña (WEAK_PASSWORD, S9.4) */
+    reason?: string
 }
 
 export type ApiErrorResponse = {
@@ -84,7 +86,10 @@ export type LoginRequest = {
     password: string
 }
 
-/** El refresh token no viene aquí: llega en la cookie HttpOnly `faclab_refresh`. */
+/**
+ * El refresh token no viene aquí: llega en la cookie HttpOnly
+ * `__Secure-faclab_refresh` (`faclab_refresh` sin HTTPS).
+ */
 export type TokenPair = {
     accessToken: string
     tokenType: 'Bearer'
@@ -115,6 +120,30 @@ export type MeResponse = Session
 export type ChangePasswordRequest = {
     currentPassword: string
     newPassword: string
+}
+
+/** Una sesión activa del usuario, en cualquiera de sus empresas (S9.4) */
+export type AuthSessionInfo = {
+    id: number
+    tenantId: string
+    tenantName: string | null
+    createdAt: string
+    lastUsedAt: string
+    /** Cuándo termina si no se usa antes; nunca después de su vida máxima */
+    expiresAt: string
+    userAgent: string | null
+    ipAddress: string | null
+    /** La sesión de esta pestaña */
+    current: boolean
+}
+
+/** Cerrar sesiones pide la contraseña otra vez */
+export type RevokeSessionsRequest = {
+    password: string
+}
+
+export type RevokedSessions = {
+    revoked: number
 }
 
 export type AdminUserResponse = {

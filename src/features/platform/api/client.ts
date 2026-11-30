@@ -37,7 +37,9 @@ instance.interceptors.response.use(
     (error: AxiosError) => {
         const apiError = fromAxiosError(error)
         if (
-            ['TOKEN_EXPIRED', 'INVALID_TOKEN'].includes(apiError.code) &&
+            ['TOKEN_EXPIRED', 'INVALID_TOKEN', 'AUTHENTICATION_REQUIRED'].includes(
+                apiError.code
+            ) &&
             usePlatformStore.getState().accessToken
         ) {
             usePlatformStore.getState().clear()

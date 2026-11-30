@@ -2,10 +2,13 @@ import { httpClient } from '@shared/lib/http/httpClient'
 import appConfig from '@/configs/app.config'
 import type { DataResponse } from '@/@types/api'
 import type {
+    AuthSessionInfo,
     ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
     MeResponse,
+    RevokedSessions,
+    RevokeSessionsRequest,
     SelectTenantRequest,
     TokenPair,
 } from '@/@types/auth'
@@ -59,3 +62,25 @@ export const apiLogout = () =>
     httpClient.post<void>(`${AUTH}/logout`, undefined, {
         withCredentials: true,
     })
+
+/** Las sesiones activas del usuario, en todas sus empresas (S9.4) */
+export const apiGetSessions = () =>
+    httpClient.get<DataResponse<AuthSessionInfo[]>>(`${AUTH}/sessions`)
+
+/**
+ * Cierra una sesión del usuario. Si es la de esta pestaña, el backend borra
+ * también la cookie (de ahí `withCredentials`).
+ */
+export const apiRevokeSession = (id: number, body: RevokeSessionsRequest) =>
+    httpClient.post<DataResponse<RevokedSessions>>(
+        `${AUTH}/sessions/${id}/revoke`,
+        body,
+        { withCredentials: true }
+    )
+
+/** Cierra todas las sesiones del usuario menos la de esta pestaña */
+export const apiRevokeOtherSessions = (body: RevokeSessionsRequest) =>
+    httpClient.post<DataResponse<RevokedSessions>>(
+        `${AUTH}/sessions/revoke-others`,
+        body
+    )

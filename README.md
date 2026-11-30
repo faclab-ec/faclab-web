@@ -213,7 +213,7 @@ En local, con el Collector y SigNoz levantados (`docker compose up -d collector`
 
 ### Autenticación
 
-- JWT con access y refresh token. **El access token vive solo en memoria** (`useAuthStore`) y **el refresh token en la cookie HttpOnly `faclab_refresh`** que pone faclab-core (`SameSite=Strict`, `Path=/api/auth`); JavaScript nunca lo ve. En `localStorage` solo queda la marca no secreta `fc.hasSession`.
+- JWT con access y refresh token. **El access token vive solo en memoria** (`useAuthStore`) y **el refresh token en la cookie HttpOnly `__Secure-faclab_refresh`** (`faclab_refresh` cuando el core corre sin HTTPS, como en local) que pone faclab-core (`SameSite=Strict`, `Path=/api/auth`); JavaScript nunca lo ve. En `localStorage` solo queda la marca no secreta `fc.hasSession`.
 - Login, refresh y logout van con `withCredentials: true` para que el navegador guarde y envíe la cookie. El resto de llamadas no lleva credenciales (faclab-invoicing no las acepta por CORS). El origen del frontend tiene que estar en `CORS_ORIGINS` de faclab-core.
 - **Al abrir o recargar la app**, `AuthBootstrap` (`useRestoreSession`) pide un access token con la cookie si existe la marca de sesión, y luego hidrata rol, permisos, empresa y sucursales con `GET /api/auth/me`.
 - **Empresas:** un usuario con varias empresas recibe en el login un token de selección (solo en memoria, dura pocos minutos) y elige la empresa en un segundo paso (`POST /api/auth/select-tenant`). Desde el menú de usuario cambia de empresa sin cerrar sesión: el backend cierra la sesión anterior, la app descarta la caché de React Query (ninguna clave incluye la empresa) y avisa a las otras pestañas (mensaje `tenant` de `authChannel`).
