@@ -44,6 +44,7 @@ export const AUDIT_ACTION_LABELS = {
     'user.activated': 'Usuario activado',
     'user.deactivated': 'Usuario desactivado',
     'user.password_reset': 'Contraseña restablecida',
+    'user.sessions_revoked': 'Sesiones cerradas',
     'branch.created': 'Sucursal creada',
     'branch.updated': 'Sucursal modificada',
     'branch.deleted': 'Sucursal eliminada',
@@ -69,6 +70,11 @@ export const AUDIT_ACTION_LABELS = {
     'tenant.provisioned': 'Empresa creada por la plataforma',
     'tenant.suspended': 'Empresa suspendida',
     'tenant.activated': 'Empresa reactivada',
+    // S8.7: la baja de la empresa (plataforma) y la exportación de sus datos
+    'tenant.offboarding_started': 'Baja de la empresa iniciada',
+    'tenant.offboarding_cancelled': 'Baja de la empresa cancelada',
+    'tenant.anonymized': 'Datos de la empresa anonimizados',
+    'data_export.requested': 'Exportación de datos solicitada',
     'subscription.changed': 'Suscripción cambiada',
 } as const
 

@@ -8,6 +8,7 @@ import {
     useUpdateUserRole,
     useActivateUser,
     useDeactivateUser,
+    useRevokeUserSessions,
 } from './useAdminUsers'
 
 interface ResetDialogState {
@@ -57,18 +58,25 @@ export function useAdminUserActions() {
     const [nameDialog, setNameDialog] = useState<NameDialogState>(closedName)
     const [branchesDialog, setBranchesDialog] =
         useState<BranchesDialogState>(closedName)
+    const [revokeDialog, setRevokeDialog] =
+        useState<DeactivateDialogState>(closedDeactivate)
     const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null)
     const [togglingId, setTogglingId] = useState<number | null>(null)
 
     const updateRole = useUpdateUserRole()
     const activateUser = useActivateUser()
     const deactivateUser = useDeactivateUser()
+    const revokeSessions = useRevokeUserSessions()
 
     const handleRoleChange = async (userId: number, role: RoleCode) => {
         setUpdatingRoleId(userId)
         try {
             await updateRole.mutateAsync({ id: userId, role })
-            notifySuccess('Rol actualizado')
+            // Sus sesiones se cierran: vuelve a entrar con el rol nuevo (S9.4)
+            notifySuccess(
+                'Rol actualizado',
+                'El usuario debe iniciar sesión de nuevo'
+            )
         } catch (err) {
             notifyUserError(err, 'Error al actualizar el rol')
         } finally {
@@ -103,6 +111,27 @@ export function useAdminUserActions() {
         }
     }
 
+    const handleRevokeSessionsConfirm = async () => {
+        if (!revokeDialog.userId) return
+        const userId = revokeDialog.userId
+        setRevokeDialog(closedDeactivate)
+        try {
+            const { revoked } = await revokeSessions.mutateAsync(userId)
+            notifySuccess(
+                'Sesiones cerradas',
+                revoked === 1
+                    ? 'Se cerró 1 sesión'
+                    : `Se cerraron ${revoked} sesiones`
+            )
+        } catch (err) {
+            notifyError(err, 'No se pudieron cerrar las sesiones')
+        }
+    }
+
+    const openRevokeSessions = (user: AdminUserResponse) =>
+        setRevokeDialog({ open: true, userId: user.id, username: user.username })
+    const closeRevokeSessions = () => setRevokeDialog(closedDeactivate)
+
     const openReset = (user: AdminUserResponse) =>
         setResetDialog({
             open: true,
@@ -130,6 +159,7 @@ export function useAdminUserActions() {
     return {
         resetDialog,
         deactivateDialog,
+        revokeDialog,
         nameDialog,
         branchesDialog,
         updatingRoleId,
@@ -137,6 +167,9 @@ export function useAdminUserActions() {
         handleRoleChange,
         handleActivate,
         handleDeactivateConfirm,
+        handleRevokeSessionsConfirm,
+        openRevokeSessions,
+        closeRevokeSessions,
         openReset,
         closeReset,
         openDeactivate,

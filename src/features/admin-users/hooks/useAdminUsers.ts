@@ -72,6 +72,12 @@ export const useDeactivateUser = () => {
     })
 }
 
+export const useRevokeUserSessions = () =>
+    useMutation({
+        mutationFn: (id: number) =>
+            api.revokeUserSessions(id).then((r) => r.data),
+    })
+
 export const useResetUserPassword = () => {
     const qc = useQueryClient()
     return useMutation({

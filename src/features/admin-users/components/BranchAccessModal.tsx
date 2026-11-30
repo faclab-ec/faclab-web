@@ -53,7 +53,7 @@ const BranchAccessModal = ({ open, user, onClose }: BranchAccessModalProps) => {
                             await update.mutateAsync({ id: user.id, branchIds })
                             notifySuccess(
                                 'Sucursales actualizadas',
-                                'Rigen desde su próximo inicio de sesión o renovación de sesión'
+                                'El usuario debe iniciar sesión de nuevo'
                             )
                             onClose()
                         } catch (err) {

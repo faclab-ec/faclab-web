@@ -5,6 +5,10 @@ import { ControlledSelect } from '@/components/ui/Form/controlled'
 import Input from '@/components/ui/Input'
 import { notifySuccess, notifyError } from '@shared/ui/notify'
 import { isApiError } from '@/utils/errors/ApiError'
+import {
+    PASSWORD_HINT,
+    weakPasswordMessage,
+} from '@shared/lib/passwordPolicy'
 import { ROLE, ROLE_LABELS, ALL_ROLES } from '@/constants/roles.constant'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -60,7 +64,10 @@ const CreateUserModal = ({ open, onClose }: CreateUserModalProps) => {
             reset()
             onClose()
         } catch (err) {
-            if (isApiError(err)) {
+            const weak = weakPasswordMessage(err)
+            if (weak) {
+                setError('password', { message: weak })
+            } else if (isApiError(err)) {
                 if (err.code === 'USERNAME_ALREADY_EXISTS') {
                     setError('username', {
                         message: 'Este nombre de usuario ya existe',
@@ -135,7 +142,7 @@ const CreateUserModal = ({ open, onClose }: CreateUserModalProps) => {
                         <Input
                             type="password"
                             autoComplete="new-password"
-                            placeholder="Mínimo 8 caracteres"
+                            placeholder={PASSWORD_HINT}
                             invalid={!!errors.password}
                             {...register('password')}
                         />
