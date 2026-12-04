@@ -1,27 +1,74 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from '../api/client'
 import { usePlatformStore } from '../store/usePlatformStore'
+import type { TwoFactorCode } from '@/@types/auth'
 import type {
     ChangeSubscriptionInput,
     CreateTenantInput,
+    PlatformLoginResult,
     TenantStatus,
 } from '../model/types'
 
 export const PLATFORM_KEY = ['platform'] as const
 
-export const usePlatformLogin = () => {
-    const signIn = usePlatformStore((state) => state.signIn)
-    return useMutation({
+/** La contraseña del operador: responde el paso del segundo factor (S9.5) */
+export const usePlatformLogin = () =>
+    useMutation({
         mutationFn: async (values: { username: string; password: string }) =>
             (await api.platformLogin(values.username, values.password)).data,
-        onSuccess: (data) =>
-            signIn({
-                accessToken: data.accessToken,
-                expiresIn: data.expiresIn,
-                displayName: data.displayName,
-            }),
+    })
+
+/** Guarda el token del operador, solo en memoria */
+export const usePlatformSignIn = () => {
+    const signIn = usePlatformStore((state) => state.signIn)
+    return (data: PlatformLoginResult) =>
+        signIn({
+            accessToken: data.accessToken,
+            expiresIn: data.expiresIn,
+            displayName: data.displayName,
+        })
+}
+
+/** El código de la app o uno de recuperación: abre la consola */
+export const usePlatformTwoFactorLogin = () => {
+    const signIn = usePlatformSignIn()
+    return useMutation({
+        mutationFn: async (values: {
+            twoFactorToken: string
+            body: TwoFactorCode
+        }) =>
+            (
+                await api.platformLoginTwoFactor(
+                    values.twoFactorToken,
+                    values.body
+                )
+            ).data,
+        onSuccess: signIn,
     })
 }
+
+export const usePlatformTwoFactorSetup = () =>
+    useMutation({
+        mutationFn: async (twoFactorToken: string) =>
+            (await api.platformLoginTwoFactorSetup(twoFactorToken)).data,
+    })
+
+/**
+ * Activa el segundo factor del operador. El token queda sin guardar hasta que
+ * el operador guarda sus códigos (`usePlatformSignIn`): guardarlo antes
+ * saca de la página de ingreso.
+ */
+export const usePlatformTwoFactorEnroll = () =>
+    useMutation({
+        mutationFn: async (values: { twoFactorToken: string; code: string }) =>
+            (
+                await api.platformLoginTwoFactorEnroll(
+                    values.twoFactorToken,
+                    values.code
+                )
+            ).data,
+    })
+
 
 export const usePlatformSignOut = () => {
     const queryClient = useQueryClient()

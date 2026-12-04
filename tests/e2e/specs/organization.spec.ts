@@ -150,6 +150,7 @@ test.describe('Accesos por sucursal', () => {
         role: ROLE.CASHIER,
         isActive: true,
         mustChangePassword: false,
+        twoFactorEnabled: false,
         lastLoginAt: null,
         createdAt: '2026-01-10T10:00:00.000Z',
     }
@@ -202,5 +203,37 @@ test.describe('Accesos por sucursal', () => {
         await expect(dialog).toBeHidden()
         const [update] = api.callsTo('PUT', `${ADMIN}/users/2/branches`)
         expect(update.body).toEqual({ branchIds: [2] })
+    })
+
+    // S9.5: quien perdió el teléfono y sus códigos de recuperación
+    test('restablece la verificación en dos pasos de un usuario', async ({
+        page,
+        api,
+        signIn,
+    }) => {
+        mockEmptyBackend(api)
+        await signIn()
+        let user: AdminUserResponse = { ...cashier, twoFactorEnabled: true }
+        api.get(`${ADMIN}/users`, ({ query }) => paginated([user], query))
+        api.post(`${ADMIN}/users/:id/reset-two-factor`, () => {
+            user = { ...user, twoFactorEnabled: false }
+            return ok(user)
+        })
+
+        await page.goto('/settings/users')
+        await expect(page.getByText('Dos pasos')).toBeVisible()
+        await page
+            .getByRole('button', { name: 'Restablecer verificación' })
+            .click()
+        await page
+            .getByRole('dialog')
+            .getByRole('button', { name: 'Restablecer' })
+            .click()
+
+        await expect(page.getByText('Verificación restablecida')).toBeVisible()
+        await expect(page.getByText('Dos pasos')).toHaveCount(0)
+        expect(
+            api.callsTo('POST', `${ADMIN}/users/2/reset-two-factor`)
+        ).toHaveLength(1)
     })
 })

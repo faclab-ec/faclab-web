@@ -4,7 +4,7 @@ import { FormItem, FormContainer } from '@/components/ui/Form'
 import Alert from '@/components/ui/Alert'
 import PasswordInput from '@/components/shared/PasswordInput'
 import useTimeOutMessage from '@/utils/hooks/useTimeOutMessage'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
@@ -15,14 +15,27 @@ import {
 } from '@shared/lib/auth/session'
 import useQuery from '@/utils/hooks/useQuery'
 import { isApiError } from '@/utils/errors/ApiError'
-import type { Session, TenantOption } from '@/@types/auth'
+import { getErrorMessage } from '@shared/lib/getErrorMessage'
+import type {
+    CompletedLogin,
+    Session,
+    TenantOption,
+    TwoFactorChallenge,
+} from '@/@types/auth'
 import { signInSchema, type SignInFormValues } from '../model/schemas'
-import { useLogin, useSelectTenant } from '../hooks/useAuth'
+import { TWO_FACTOR_ERROR_MESSAGES } from '../model/twoFactor'
+import {
+    useFinishLogin,
+    useLogin,
+    useSelectTenant,
+    useTwoFactorLogin,
+    useTwoFactorLoginEnroll,
+    useTwoFactorLoginSetup,
+    type LoginResult,
+} from '../hooks/useAuth'
 import { entryPathFor } from '../lib/entryPath'
 import TenantPicker from '../components/TenantPicker'
-
-const LOGIN_LOCKED_MESSAGE =
-    'Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.'
+import TwoFactorLoginStep from '../components/TwoFactorLoginStep'
 
 const SELECTION_EXPIRED_MESSAGE =
     'La elección de empresa venció. Ingresa tus credenciales de nuevo.'
@@ -35,21 +48,25 @@ type TenantSelectionStep = {
     tenants: TenantOption[]
 }
 
-const signInErrorMessage = (err: unknown): string => {
-    if (isApiError(err)) {
-        return err.code === 'LOGIN_LOCKED' ? LOGIN_LOCKED_MESSAGE : err.message
-    }
-    return err instanceof Error ? err.message : String(err)
-}
+// LOGIN_LOCKED, TWO_FACTOR_REQUIRED y los del segundo factor, en español
+const signInErrorMessage = (err: unknown): string =>
+    getErrorMessage(err, 'No se pudo iniciar sesión', TWO_FACTOR_ERROR_MESSAGES)
 
 const SignInForm = () => {
     const navigate = useNavigate()
     const query = useQuery()
     const loginMutation = useLogin()
     const selectTenantMutation = useSelectTenant()
+    const twoFactorLogin = useTwoFactorLogin()
+    const twoFactorSetup = useTwoFactorLoginSetup()
+    const twoFactorEnroll = useTwoFactorLoginEnroll()
+    const finishLogin = useFinishLogin()
     const [message, setMessage] = useTimeOutMessage()
-    // El token de selección solo vive aquí, en memoria
+    // Los tokens del login (segundo factor, selección) solo viven aquí, en memoria
+    const [twoFactor, setTwoFactor] = useState<TwoFactorChallenge | null>(null)
     const [selection, setSelection] = useState<TenantSelectionStep | null>(null)
+    // El login que sigue al alta del segundo factor, hasta guardar los códigos
+    const enrolledLogin = useRef<CompletedLogin | null>(null)
 
     const {
         register,
@@ -65,20 +82,29 @@ const SignInForm = () => {
             replace: true,
         })
 
+    const proceed = (result: LoginResult) => {
+        setTwoFactor(null)
+        if (result.status === 'two-factor') {
+            setTwoFactor(result.challenge)
+        } else if (result.status === 'select-tenant') {
+            setSelection(result)
+        } else {
+            enter(result.session)
+        }
+    }
+
     const onSubmit = async ({ username, password }: SignInFormValues) => {
         try {
-            const result = await loginMutation.mutateAsync({
-                username,
-                password,
-            })
-            if (result.status === 'select-tenant') {
-                setSelection(result)
-                return
-            }
-            enter(result.session)
+            proceed(await loginMutation.mutateAsync({ username, password }))
         } catch (err) {
             setMessage(signInErrorMessage(err))
         }
+    }
+
+    const restart = (reason?: string) => {
+        setTwoFactor(null)
+        enrolledLogin.current = null
+        if (reason) setMessage(reason)
     }
 
     const onSelectTenant = async (tenant: TenantOption) => {
@@ -101,6 +127,37 @@ const SignInForm = () => {
                 setMessage(signInErrorMessage(err))
             }
         }
+    }
+
+    if (twoFactor) {
+        const twoFactorToken = twoFactor.twoFactorToken
+        return (
+            <TwoFactorLoginStep
+                key={twoFactorToken}
+                step={twoFactor.step}
+                verify={async (body) =>
+                    proceed(
+                        await twoFactorLogin.mutateAsync({ twoFactorToken, body })
+                    )
+                }
+                setup={() => twoFactorSetup.mutateAsync(twoFactorToken)}
+                enroll={async (code) => {
+                    const enrolled = await twoFactorEnroll.mutateAsync({
+                        twoFactorToken,
+                        code,
+                    })
+                    enrolledLogin.current = enrolled.login
+                    return enrolled.recoveryCodes
+                }}
+                finish={async () => {
+                    const login = enrolledLogin.current
+                    if (!login) return
+                    enrolledLogin.current = null
+                    proceed(await finishLogin.mutateAsync(login))
+                }}
+                restart={restart}
+            />
+        )
     }
 
     if (selection) {

@@ -45,6 +45,13 @@ export const revokeUserSessions = (id: number) =>
         `${BASE}/${id}/revoke-sessions`
     )
 
+// Borra su segundo factor y sus códigos de recuperación y cierra sus sesiones
+// (S9.5): en su próximo ingreso lo configura de nuevo. Auditado.
+export const resetTwoFactor = (id: number) =>
+    httpClient.post<DataResponse<AdminUserResponse>>(
+        `${BASE}/${id}/reset-two-factor`
+    )
+
 export const resetPassword = (id: number, data: ResetUserPasswordRequest) =>
     httpClient.post<DataResponse<AdminUserResponse>>(
         `${BASE}/${id}/reset-password`,

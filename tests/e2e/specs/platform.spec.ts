@@ -36,6 +36,16 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
     },
 })
 
+// La consola siempre pide el segundo factor (S9.5): la contraseña responde el
+// token del paso siguiente y el código, el token del operador
+const challenge = (step: 'verify' | 'enroll') => () =>
+    ok({ twoFactorToken: `2fa-${step}`, expiresIn: 300, step })
+
+// Un QR cualquiera: un SVG vacío como data URI
+const QR = `data:image/svg+xml;base64,${Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
+).toString('base64')}`
+
 const loginOk = () =>
     ok({
         accessToken: 'platform-token',
@@ -71,12 +81,86 @@ test.describe('Consola de plataforma', () => {
         await expect(page).toHaveURL(/\/platform\/sign-in$/)
     })
 
+    test('un operador sin segundo factor lo configura al entrar', async ({
+        page,
+        api,
+    }) => {
+        api.post(`${PLATFORM}/auth/login`, challenge('enroll'))
+        api.post(`${PLATFORM}/auth/login/two-factor/setup`, () =>
+            ok({
+                secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+                otpauthUri: 'otpauth://totp/Faclab:ops?issuer=Faclab',
+                qrSvg: QR,
+            })
+        )
+        api.post(`${PLATFORM}/auth/login/two-factor/enroll`, () =>
+            ok({
+                recoveryCodes: ['aaaa-bbbb-cccc-dddd-eeee-ffff'],
+                login: {
+                    accessToken: 'platform-token',
+                    expiresIn: 900,
+                    tokenType: 'Bearer',
+                    username: 'ops',
+                    displayName: 'Operadora Uno',
+                },
+            })
+        )
+        api.get(`${PLATFORM}/tenants`, () =>
+            ok({ items: [], total: 0, limit: 20, offset: 0 })
+        )
+
+        await page.goto('/platform/sign-in')
+        await page.getByLabel('Usuario').fill('ops')
+        await page
+            .getByLabel('Contraseña', { exact: true })
+            .fill('operador-123')
+        await page.getByRole('button', { name: 'Ingresar' }).click()
+
+        // El QR y la clave para escribirla a mano, pedidos una sola vez
+        await expect(
+            page.getByAltText('Código QR para la app autenticadora')
+        ).toBeVisible()
+        await expect(page.getByTestId('two-factor-secret')).toHaveText(
+            'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP'
+        )
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Activar' }).click()
+
+        // Los códigos de recuperación: no entra hasta decir que los guardó
+        await expect(
+            page.getByText('aaaa-bbbb-cccc-dddd-eeee-ffff')
+        ).toBeVisible()
+        await expect(page).toHaveURL(/\/platform\/sign-in$/)
+        const enter = page.getByRole('button', { name: 'Ingresar' })
+        await expect(enter).toBeDisabled()
+        await page.getByText('Los guardé en un lugar seguro').click()
+        await enter.click()
+
+        await expect(page).toHaveURL(/\/platform\/tenants$/)
+        expect(
+            api.callsTo('POST', `${PLATFORM}/auth/login/two-factor/setup`)
+        ).toHaveLength(1)
+        expect(
+            api.callsTo('POST', `${PLATFORM}/auth/login/two-factor/enroll`)[0]
+                .headers.authorization
+        ).toBe('Bearer 2fa-enroll')
+    })
+
     test('lista, crea y suspende empresas con el token de plataforma', async ({
         page,
         api,
     }) => {
         let status = 'active'
-        api.post(`${PLATFORM}/auth/login`, loginOk)
+        api.post(`${PLATFORM}/auth/login`, challenge('verify'))
+        api.post(`${PLATFORM}/auth/login/two-factor`, ({ body }) =>
+            (body as { code?: string }).code === '123456'
+                ? loginOk()
+                : apiError(
+                      401,
+                      'INVALID_TWO_FACTOR_CODE',
+                      'invalid or used code'
+                  )
+        )
         api.get(`${PLATFORM}/plans`, () =>
             ok([
                 { code: 'ilimitado', name: 'Sin límites' },
@@ -106,6 +190,20 @@ test.describe('Consola de plataforma', () => {
             .getByLabel('Contraseña', { exact: true })
             .fill('operador-123')
         await page.getByRole('button', { name: 'Ingresar' }).click()
+
+        // El código de la app: uno incorrecto no entra
+        await expect(
+            page.getByRole('heading', { name: 'Verificación en dos pasos' })
+        ).toBeVisible()
+        await page.getByLabel('Código de 6 dígitos').fill('000000')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+        await expect(page.getByText('El código no es válido')).toBeVisible()
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+        expect(
+            api.callsTo('POST', `${PLATFORM}/auth/login/two-factor`)[0].headers
+                .authorization
+        ).toBe('Bearer 2fa-verify')
 
         // La lista, con el token de plataforma (no el de una empresa)
         await expect(page).toHaveURL(/\/platform\/tenants$/)

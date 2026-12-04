@@ -193,6 +193,157 @@ test.describe('Inicio de sesión', () => {
     })
 })
 
+/** La contraseña responde el paso del segundo factor (S9.5) */
+const askSecondFactor = (api: MockApi, step: 'verify' | 'enroll') => {
+    api.post(`${AUTH}/login`, () =>
+        ok({ twoFactorToken: `2fa-${step}`, expiresIn: 300, step })
+    )
+    mockSessionEndpoints(api, buildSession())
+}
+
+const withRefreshCookie = <T>(data: T) => ({
+    ...ok(data),
+    headers: {
+        'set-cookie': `${REFRESH_COOKIE}=e2e-refresh; Path=/api/auth; HttpOnly; SameSite=Strict`,
+    },
+})
+
+test.describe('Verificación en dos pasos', () => {
+    test('pide el código de la app y no acepta uno incorrecto', async ({
+        page,
+        api,
+    }) => {
+        mockEmptyBackend(api)
+        askSecondFactor(api, 'verify')
+        api.post(`${AUTH}/login/two-factor`, ({ body }) =>
+            (body as { code?: string }).code === '123456'
+                ? withRefreshCookie(TOKENS)
+                : apiError(
+                      401,
+                      'INVALID_TWO_FACTOR_CODE',
+                      'invalid or used code'
+                  )
+        )
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+
+        await expect(
+            page.getByRole('heading', { name: 'Verificación en dos pasos' })
+        ).toBeVisible()
+        await page.getByLabel('Código de 6 dígitos').fill('000000')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+        await expect(page.getByText('El código no es válido')).toBeVisible()
+
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+
+        await expect(page).toHaveURL(/\/home$/)
+        const calls = api.callsTo('POST', `${AUTH}/login/two-factor`)
+        expect(calls.map((call) => call.body)).toEqual([
+            { code: '000000' },
+            { code: '123456' },
+        ])
+        expect(calls[1].headers.authorization).toBe('Bearer 2fa-verify')
+        // El token del paso nunca llega al almacenamiento del navegador
+        expect(await browserStorage(page)).not.toContain('2fa-verify')
+    })
+
+    test('entra con un código de recuperación si perdió el teléfono', async ({
+        page,
+        api,
+    }) => {
+        mockEmptyBackend(api)
+        askSecondFactor(api, 'verify')
+        api.post(`${AUTH}/login/two-factor`, () => withRefreshCookie(TOKENS))
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+        await page
+            .getByRole('button', { name: /Usa un código de recuperación/ })
+            .click()
+        await page
+            .getByLabel('Código de recuperación')
+            .fill('abcd-efgh-jkmn-pqrs-tvwx-yz01')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+
+        await expect(page).toHaveURL(/\/home$/)
+        expect(api.callsTo('POST', `${AUTH}/login/two-factor`)[0].body).toEqual(
+            { recoveryCode: 'abcd-efgh-jkmn-pqrs-tvwx-yz01' }
+        )
+    })
+
+    test('un administrador sin ella la configura al entrar', async ({
+        page,
+        api,
+    }) => {
+        mockEmptyBackend(api)
+        askSecondFactor(api, 'enroll')
+        api.post(`${AUTH}/login/two-factor/setup`, () =>
+            ok({
+                secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+                otpauthUri: 'otpauth://totp/Faclab:admin?issuer=Faclab',
+                qrSvg: `data:image/svg+xml;base64,${Buffer.from(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
+                ).toString('base64')}`,
+            })
+        )
+        api.post(`${AUTH}/login/two-factor/enroll`, () =>
+            withRefreshCookie({
+                recoveryCodes: [
+                    'aaaa-bbbb-cccc-dddd-eeee-ffff',
+                    'gggg-hhhh-jjjj-kkkk-mmmm-nnnn',
+                ],
+                login: TOKENS,
+            })
+        )
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+
+        await expect(
+            page.getByRole('heading', {
+                name: 'Activa la verificación en dos pasos',
+            })
+        ).toBeVisible()
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Activar' }).click()
+
+        // Los códigos se ven una vez; la sesión se abre después de guardarlos
+        await expect(
+            page.getByText('gggg-hhhh-jjjj-kkkk-mmmm-nnnn')
+        ).toBeVisible()
+        await expect(page).toHaveURL(/\/sign-in$/)
+        await page.getByText('Los guardé en un lugar seguro').click()
+        await page.getByRole('button', { name: 'Ingresar' }).click()
+
+        await expect(page).toHaveURL(/\/home$/)
+        expect(
+            api.callsTo('POST', `${AUTH}/login/two-factor/setup`)
+        ).toHaveLength(1)
+    })
+
+    test('vuelve a pedir la contraseña cuando el paso venció', async ({
+        page,
+        api,
+    }) => {
+        askSecondFactor(api, 'verify')
+        api.post(`${AUTH}/login/two-factor`, () =>
+            apiError(401, 'TOKEN_EXPIRED', 'token expired')
+        )
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+
+        await expect(
+            page.getByText('La verificación venció')
+        ).toBeVisible()
+        await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible()
+    })
+})
+
 test.describe('Rutas protegidas', () => {
     test('sin sesión redirige al inicio de sesión y vuelve a la ruta pedida', async ({
         page,

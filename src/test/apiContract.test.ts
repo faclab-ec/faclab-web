@@ -14,6 +14,7 @@
  */
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
+import { TWO_FACTOR_STEPS } from '@/@types/auth'
 import {
     CONSTRUCTION_MATERIAL_CODES,
     TAX_CODES,
@@ -195,6 +196,7 @@ const FRONT_ENUMS: [string, string, readonly string[]][] = [
     ['DisabledReason', 'WEBHOOK_DISABLED_REASONS', WEBHOOK_DISABLED_REASONS],
     ['SubscriptionStatus', 'SUBSCRIPTION_STATUSES', SUBSCRIPTION_STATUSES],
     ['PlanResource', 'PLAN_RESOURCES', PLAN_RESOURCES],
+    ['TwoFactorStep', 'TWO_FACTOR_STEPS', TWO_FACTOR_STEPS],
 ]
 
 /** Valores del backend que el front puede ignorar, con el motivo */

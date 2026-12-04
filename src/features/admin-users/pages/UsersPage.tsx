@@ -116,6 +116,7 @@ const UsersPage = () => {
                     onBranches={actions.openBranches}
                     onDeactivate={actions.openDeactivate}
                     onRevokeSessions={actions.openRevokeSessions}
+                    onResetTwoFactor={actions.openResetTwoFactor}
                     onActivate={actions.handleActivate}
                 />
             </Card>
@@ -180,6 +181,26 @@ const UsersPage = () => {
                     <strong>{actions.revokeDialog.username}</strong> en esta
                     empresa? Tendrá que iniciar sesión de nuevo en cada equipo.
                     Úsalo si perdió un equipo o su contraseña quedó expuesta.
+                </p>
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                isOpen={actions.twoFactorDialog.open}
+                type="warning"
+                title="Restablecer la verificación en dos pasos"
+                confirmText="Restablecer"
+                cancelText="Cancelar"
+                onClose={actions.closeResetTwoFactor}
+                onCancel={actions.closeResetTwoFactor}
+                onConfirm={actions.handleResetTwoFactorConfirm}
+            >
+                <p>
+                    ¿Restablecer la verificación de{' '}
+                    <strong>{actions.twoFactorDialog.username}</strong>? Sus
+                    sesiones se cierran y en su próximo ingreso la configura
+                    con un teléfono nuevo. Hazlo solo si perdió el teléfono y
+                    sus códigos de recuperación, y después de confirmar su
+                    identidad (en persona o por un canal que ya conoces).
                 </p>
             </ConfirmDialog>
         </>

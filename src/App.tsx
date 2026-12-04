@@ -22,13 +22,7 @@ if (!import.meta.env.PROD && appConfig.enableMock) {
 function App() {
     return (
         <QueryClientProvider client={queryClient}>
-            {/* Comportamiento de React Router 7, activado de antemano */}
-            <BrowserRouter
-                future={{
-                    v7_startTransition: true,
-                    v7_relativeSplatPath: true,
-                }}
-            >
+            <BrowserRouter>
                 <NavigationBinder />
                 <Theme>
                     <AuthBootstrap>
