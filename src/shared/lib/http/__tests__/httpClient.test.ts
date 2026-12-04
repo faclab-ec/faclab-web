@@ -206,6 +206,22 @@ describe('httpClient', () => {
         })
     })
 
+    it('INVALID_TOKEN sin sesión en memoria solo rechaza (S9.5)', async () => {
+        // El token del segundo factor o de selección ya no sirve: las otras
+        // pestañas no se enteran
+        useAuthStore.getState().clear()
+        const { adapter } = makeAdapter({
+            status: 401,
+            data: errorBody('INVALID_TOKEN'),
+        })
+
+        await expect(
+            httpClient.post('/api/auth/login/two-factor', {}, { adapter })
+        ).rejects.toThrow()
+
+        expect(mockNavigate).not.toHaveBeenCalled()
+    })
+
     it('SESSION_ENDED cierra la sesión y el login explica por qué (S9.4)', async () => {
         const { adapter } = makeAdapter({
             status: 401,

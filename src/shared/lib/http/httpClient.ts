@@ -190,7 +190,12 @@ instance.interceptors.response.use(
                 }
             }
             case 'INVALID_TOKEN':
-                forceSignOut()
+                // Sin sesión en memoria era un token del login (selección de
+                // empresa, segundo factor): cerrar avisaría a las otras
+                // pestañas, que pueden tener su sesión abierta.
+                if (useAuthStore.getState().accessToken) {
+                    forceSignOut()
+                }
                 return Promise.reject(apiError)
             // La sesión se cerró en el servidor (S9.4): logout en otro
             // equipo, baja, cambio de rol, sucursales o contraseña, vida

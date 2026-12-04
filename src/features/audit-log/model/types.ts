@@ -45,6 +45,7 @@ export const AUDIT_ACTION_LABELS = {
     'user.deactivated': 'Usuario desactivado',
     'user.password_reset': 'Contraseña restablecida',
     'user.sessions_revoked': 'Sesiones cerradas',
+    'user.two_factor_reset': 'Verificación en dos pasos restablecida',
     'branch.created': 'Sucursal creada',
     'branch.updated': 'Sucursal modificada',
     'branch.deleted': 'Sucursal eliminada',

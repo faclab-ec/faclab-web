@@ -107,7 +107,61 @@ export type TenantSelection = {
     tenants: TenantOption[]
 }
 
-export type LoginResponse = TokenPair | TenantSelection
+/** El login después de la contraseña, cuando no hay que dar más factores */
+export type CompletedLogin = TokenPair | TenantSelection
+
+/**
+ * Lo que pide el login después de la contraseña (S9.5): `verify`, un código de
+ * la app autenticadora (o uno de recuperación); `enroll`, configurarla, porque
+ * el usuario debe tener el segundo factor y todavía no lo tiene.
+ */
+export const TWO_FACTOR_STEPS = ['verify', 'enroll'] as const
+export type TwoFactorStep = (typeof TWO_FACTOR_STEPS)[number]
+
+/** Contraseña correcta: el token (solo en memoria, pocos minutos) para el segundo paso */
+export type TwoFactorChallenge = {
+    twoFactorToken: string
+    expiresIn: number
+    step: TwoFactorStep
+}
+
+export type LoginResponse = CompletedLogin | TwoFactorChallenge
+
+/** Un código de la app o uno de los códigos de recuperación, uno de los dos */
+export type TwoFactorCode = { code: string } | { recoveryCode: string }
+
+/** Lo que necesita la app autenticadora; se muestra una sola vez */
+export type TwoFactorSetup = {
+    /** La clave en base32, para escribirla a mano */
+    secret: string
+    otpauthUri: string
+    /** El QR como data URI (`image/svg+xml`), para un `<img>` */
+    qrSvg: string
+}
+
+/** Códigos de un solo uso por si pierde el teléfono; se muestran una sola vez */
+export type RecoveryCodes = {
+    recoveryCodes: string[]
+}
+
+/** El segundo factor quedó activo en el login: los códigos y el login que sigue */
+export type EnrolledLogin = RecoveryCodes & {
+    login: CompletedLogin
+}
+
+/** El segundo factor del usuario, desde su cuenta */
+export type TwoFactorStatus = {
+    enabled: boolean
+    enabledAt: string | null
+    recoveryCodesLeft: number
+    /** Su rol (o ser operador de la plataforma) se lo exige */
+    required: boolean
+}
+
+/** Apagarlo o pedir códigos nuevos pide la contraseña y un código */
+export type TwoFactorReauthRequest = TwoFactorCode & {
+    password: string
+}
 
 export type SelectTenantRequest = {
     tenantId: string
@@ -154,6 +208,8 @@ export type AdminUserResponse = {
     role: RoleCode
     isActive: boolean
     mustChangePassword: boolean
+    /** Activó la verificación en dos pasos (S9.5) */
+    twoFactorEnabled: boolean
     lastLoginAt: string | null
     createdAt: string
 }

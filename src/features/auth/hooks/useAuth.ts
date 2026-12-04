@@ -9,6 +9,9 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import {
     apiChangePassword,
     apiLogin,
+    apiLoginTwoFactor,
+    apiLoginTwoFactorEnroll,
+    apiLoginTwoFactorSetup,
     apiLogout,
     apiMe,
     apiSelectTenant,
@@ -23,10 +26,15 @@ import { refreshScheduler } from '../lib/refreshScheduler'
 import { entryPathFor } from '../lib/entryPath'
 import type {
     ChangePasswordRequest,
+    CompletedLogin,
+    EnrolledLogin,
     LoginRequest,
     MeResponse,
     Session,
     TenantOption,
+    TwoFactorChallenge,
+    TwoFactorCode,
+    TwoFactorSetup,
 } from '@/@types/auth'
 
 export const ME_QUERY_KEY = ['auth', 'me'] as const
@@ -146,6 +154,8 @@ export function useAuthChannelSync(): void {
 /**
  * Con una sola empresa el login abre la sesión; con varias devuelve el token
  * de selección (solo en memoria, dura pocos minutos) y la lista para elegir.
+ * Si el usuario tiene (o debe tener) el segundo factor, antes devuelve el
+ * token para darlo (S9.5), también solo en memoria.
  */
 export type LoginResult =
     | { status: 'signed-in'; session: Session }
@@ -154,6 +164,23 @@ export type LoginResult =
           selectionToken: string
           tenants: TenantOption[]
       }
+    | { status: 'two-factor'; challenge: TwoFactorChallenge }
+
+/** El login con todos sus factores: abre la sesión o pide elegir empresa */
+async function completeLogin(
+    qc: QueryClient,
+    data: CompletedLogin
+): Promise<LoginResult> {
+    if ('selectionToken' in data) {
+        return {
+            status: 'select-tenant',
+            selectionToken: data.selectionToken,
+            tenants: data.tenants,
+        }
+    }
+    const session = await adoptTokens(qc, data, 'tokens')
+    return { status: 'signed-in', session }
+}
 
 export function useLogin() {
     const qc = useQueryClient()
@@ -161,20 +188,63 @@ export function useLogin() {
     return useMutation<LoginResult, unknown, LoginRequest>({
         mutationFn: async (body) => {
             const { data } = await apiLogin(body)
-            if ('selectionToken' in data) {
-                return {
-                    status: 'select-tenant',
-                    selectionToken: data.selectionToken,
-                    tenants: data.tenants,
-                }
+            if ('twoFactorToken' in data) {
+                return { status: 'two-factor', challenge: data }
             }
-            const session = await adoptTokens(qc, data, 'tokens')
-            return { status: 'signed-in', session }
+            return completeLogin(qc, data)
         },
     })
 }
 
-/** Segundo paso del login: abre la sesión en la empresa elegida. */
+/** Segundo paso del login: un código de la app o uno de recuperación */
+export function useTwoFactorLogin() {
+    const qc = useQueryClient()
+
+    return useMutation<
+        LoginResult,
+        unknown,
+        { twoFactorToken: string; body: TwoFactorCode }
+    >({
+        mutationFn: async ({ twoFactorToken, body }) =>
+            completeLogin(qc, (await apiLoginTwoFactor(twoFactorToken, body)).data),
+    })
+}
+
+/** La clave y el QR de la app, para quien debe configurarla en el login */
+export function useTwoFactorLoginSetup() {
+    return useMutation<TwoFactorSetup, unknown, string>({
+        mutationFn: async (twoFactorToken) =>
+            (await apiLoginTwoFactorSetup(twoFactorToken)).data,
+    })
+}
+
+/**
+ * Activa el segundo factor con el primer código. Responde los códigos de
+ * recuperación y el login sin usarlo todavía: la sesión se abre con
+ * `useFinishLogin` cuando el usuario dice que guardó los códigos (abrirla
+ * antes saca al usuario de la página de ingreso).
+ */
+export function useTwoFactorLoginEnroll() {
+    return useMutation<
+        EnrolledLogin,
+        unknown,
+        { twoFactorToken: string; code: string }
+    >({
+        mutationFn: async ({ twoFactorToken, code }) =>
+            (await apiLoginTwoFactorEnroll(twoFactorToken, code)).data,
+    })
+}
+
+/** Termina un login que ya dio todos sus factores */
+export function useFinishLogin() {
+    const qc = useQueryClient()
+
+    return useMutation<LoginResult, unknown, CompletedLogin>({
+        mutationFn: (data) => completeLogin(qc, data),
+    })
+}
+
+/** Elegir empresa en el login: abre la sesión en la elegida. */
 export function useSelectTenant() {
     const qc = useQueryClient()
 

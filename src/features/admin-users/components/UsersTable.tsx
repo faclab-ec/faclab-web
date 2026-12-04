@@ -4,7 +4,7 @@ import Select from '@/components/ui/Select'
 import { ROLE_LABELS, ALL_ROLES } from '@/constants/roles.constant'
 import type { RoleCode } from '@/constants/roles.constant'
 import type { AdminUserResponse } from '@/@types/auth'
-import { ActiveBadge } from '@/components/shared/StatusBadge'
+import StatusBadge, { ActiveBadge } from '@/components/shared/StatusBadge'
 
 const roleOptions = ALL_ROLES.map((role) => ({
     value: role,
@@ -38,6 +38,7 @@ interface UsersTableProps {
     onBranches: (user: AdminUserResponse) => void
     onDeactivate: (user: AdminUserResponse) => void
     onRevokeSessions: (user: AdminUserResponse) => void
+    onResetTwoFactor: (user: AdminUserResponse) => void
     onActivate: (userId: number) => void
 }
 
@@ -57,6 +58,7 @@ const UsersTable = ({
     onBranches,
     onDeactivate,
     onRevokeSessions,
+    onResetTwoFactor,
     onActivate,
 }: UsersTableProps) => {
     const columns: ColumnDef<AdminUserResponse>[] = [
@@ -108,7 +110,12 @@ const UsersTable = ({
             header: 'Estado',
             accessorKey: 'isActive',
             cell: (props) => (
-                <ActiveBadge active={props.row.original.isActive} />
+                <div className="flex flex-wrap gap-1">
+                    <ActiveBadge active={props.row.original.isActive} />
+                    {props.row.original.twoFactorEnabled && (
+                        <StatusBadge tone="info">Dos pasos</StatusBadge>
+                    )}
+                </div>
             ),
         },
         {
@@ -156,6 +163,15 @@ const UsersTable = ({
                         >
                             Cerrar sesiones
                         </Button>
+                        {user.twoFactorEnabled && (
+                            <Button
+                                size="xs"
+                                variant="plain"
+                                onClick={() => onResetTwoFactor(user)}
+                            >
+                                Restablecer verificación
+                            </Button>
+                        )}
                         {user.isActive ? (
                             <Button
                                 size="xs"

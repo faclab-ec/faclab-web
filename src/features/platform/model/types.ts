@@ -37,6 +37,12 @@ export interface PlatformLoginResult {
     displayName: string
 }
 
+/** El segundo factor quedó activo en el login: los códigos y el token del operador */
+export interface PlatformEnrolledLogin {
+    recoveryCodes: string[]
+    login: PlatformLoginResult
+}
+
 export interface TenantSummary {
     id: string
     ruc: string

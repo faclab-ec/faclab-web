@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { notifySuccess, notifyError, notifyWarning } from '@shared/ui/notify'
+import type { ErrorMessages } from '@shared/lib/getErrorMessage'
 import { isApiError } from '@/utils/errors/ApiError'
 import type { AdminUserResponse } from '@/@types/auth'
 import type { RoleCode } from '@/constants/roles.constant'
@@ -9,6 +10,7 @@ import {
     useActivateUser,
     useDeactivateUser,
     useRevokeUserSessions,
+    useResetUserTwoFactor,
 } from './useAdminUsers'
 
 interface ResetDialogState {
@@ -50,6 +52,18 @@ const notifyUserError = (err: unknown, title: string) =>
         ? notifyWarning(title, 'Debe quedar al menos un administrador activo')
         : notifyError(err, title)
 
+// Quién no se restablece desde aquí (S9.5): lo hace el soporte de Faclab
+const RESET_TWO_FACTOR_MESSAGES: ErrorMessages = {
+    CANNOT_RESET_OWN_TWO_FACTOR:
+        'No puedes restablecer tu propia verificación: desactívala desde Seguridad y sesiones.',
+    USER_IN_OTHER_TENANTS:
+        'El usuario también trabaja en otra empresa: su verificación la restablece el soporte de Faclab.',
+    USER_IS_PLATFORM_OPERATOR:
+        'El usuario es operador de la plataforma: su verificación la restablece el soporte de Faclab.',
+    TWO_FACTOR_NOT_ENABLED:
+        'El usuario no tiene activa la verificación en dos pasos.',
+}
+
 export function useAdminUserActions() {
     const [resetDialog, setResetDialog] =
         useState<ResetDialogState>(closedReset)
@@ -60,6 +74,8 @@ export function useAdminUserActions() {
         useState<BranchesDialogState>(closedName)
     const [revokeDialog, setRevokeDialog] =
         useState<DeactivateDialogState>(closedDeactivate)
+    const [twoFactorDialog, setTwoFactorDialog] =
+        useState<DeactivateDialogState>(closedDeactivate)
     const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null)
     const [togglingId, setTogglingId] = useState<number | null>(null)
 
@@ -67,6 +83,7 @@ export function useAdminUserActions() {
     const activateUser = useActivateUser()
     const deactivateUser = useDeactivateUser()
     const revokeSessions = useRevokeUserSessions()
+    const resetTwoFactor = useResetUserTwoFactor()
 
     const handleRoleChange = async (userId: number, role: RoleCode) => {
         setUpdatingRoleId(userId)
@@ -128,6 +145,31 @@ export function useAdminUserActions() {
         }
     }
 
+    const handleResetTwoFactorConfirm = async () => {
+        if (!twoFactorDialog.userId) return
+        const userId = twoFactorDialog.userId
+        setTwoFactorDialog(closedDeactivate)
+        try {
+            await resetTwoFactor.mutateAsync(userId)
+            notifySuccess(
+                'Verificación restablecida',
+                'Sus sesiones se cerraron: la configura de nuevo al entrar'
+            )
+        } catch (err) {
+            notifyError(err, 'No se pudo restablecer la verificación', {
+                messages: RESET_TWO_FACTOR_MESSAGES,
+            })
+        }
+    }
+
+    const openResetTwoFactor = (user: AdminUserResponse) =>
+        setTwoFactorDialog({
+            open: true,
+            userId: user.id,
+            username: user.username,
+        })
+    const closeResetTwoFactor = () => setTwoFactorDialog(closedDeactivate)
+
     const openRevokeSessions = (user: AdminUserResponse) =>
         setRevokeDialog({ open: true, userId: user.id, username: user.username })
     const closeRevokeSessions = () => setRevokeDialog(closedDeactivate)
@@ -160,6 +202,7 @@ export function useAdminUserActions() {
         resetDialog,
         deactivateDialog,
         revokeDialog,
+        twoFactorDialog,
         nameDialog,
         branchesDialog,
         updatingRoleId,
@@ -170,6 +213,9 @@ export function useAdminUserActions() {
         handleRevokeSessionsConfirm,
         openRevokeSessions,
         closeRevokeSessions,
+        handleResetTwoFactorConfirm,
+        openResetTwoFactor,
+        closeResetTwoFactor,
         openReset,
         closeReset,
         openDeactivate,

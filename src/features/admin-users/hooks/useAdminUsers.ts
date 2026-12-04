@@ -78,6 +78,14 @@ export const useRevokeUserSessions = () =>
             api.revokeUserSessions(id).then((r) => r.data),
     })
 
+export const useResetUserTwoFactor = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (id: number) => api.resetTwoFactor(id).then((r) => r.data),
+        onSuccess: () => qc.invalidateQueries({ queryKey: USERS_KEY }),
+    })
+}
+
 export const useResetUserPassword = () => {
     const qc = useQueryClient()
     return useMutation({

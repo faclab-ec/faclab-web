@@ -3,7 +3,12 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '../api/client'
-import { usePlatformLogin, useSuspendTenant } from '../hooks/usePlatform'
+import {
+    usePlatformLogin,
+    usePlatformTwoFactorEnroll,
+    usePlatformTwoFactorLogin,
+    useSuspendTenant,
+} from '../hooks/usePlatform'
 import { usePlatformStore } from '../store/usePlatformStore'
 
 vi.mock('../api/client')
@@ -25,8 +30,23 @@ describe('the platform console session', () => {
         vi.resetAllMocks()
     })
 
-    it('keeps the operator token in memory after the login', async () => {
+    it('asks for the second factor after the password (S9.5)', async () => {
         vi.mocked(api.platformLogin).mockResolvedValue({
+            data: { twoFactorToken: '2fa', expiresIn: 300, step: 'verify' },
+            meta: { requestId: 'r', timestamp: 't' },
+        })
+
+        const { result } = renderHook(() => usePlatformLogin(), { wrapper })
+        result.current.mutate({ username: 'ops', password: 'x' })
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(result.current.data?.step).toBe('verify')
+        // The password alone opens nothing
+        expect(usePlatformStore.getState().accessToken).toBeNull()
+    })
+
+    it('keeps the operator token in memory after the code', async () => {
+        vi.mocked(api.platformLoginTwoFactor).mockResolvedValue({
             data: {
                 accessToken: 'tok',
                 expiresIn: 900,
@@ -37,16 +57,49 @@ describe('the platform console session', () => {
             meta: { requestId: 'r', timestamp: 't' },
         })
 
-        const { result } = renderHook(() => usePlatformLogin(), { wrapper })
-        result.current.mutate({ username: 'ops', password: 'x' })
+        const { result } = renderHook(() => usePlatformTwoFactorLogin(), {
+            wrapper,
+        })
+        result.current.mutate({
+            twoFactorToken: '2fa',
+            body: { code: '123456' },
+        })
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(api.platformLoginTwoFactor).toHaveBeenCalledWith('2fa', {
+            code: '123456',
+        })
         const state = usePlatformStore.getState()
         expect(state.accessToken).toBe('tok')
         expect(state.operatorName).toBe('Ops')
         expect(state.expiresAt).toBeGreaterThan(Date.now())
         // Nothing of it reaches the browser's storage
         expect(JSON.stringify({ ...localStorage })).not.toContain('tok')
+    })
+
+    it('opens no session while the operator saves the recovery codes', async () => {
+        vi.mocked(api.platformLoginTwoFactorEnroll).mockResolvedValue({
+            data: {
+                recoveryCodes: ['aaaa-bbbb'],
+                login: {
+                    accessToken: 'tok',
+                    expiresIn: 900,
+                    tokenType: 'Bearer',
+                    username: 'ops',
+                    displayName: 'Ops',
+                },
+            },
+            meta: { requestId: 'r', timestamp: 't' },
+        })
+
+        const { result } = renderHook(() => usePlatformTwoFactorEnroll(), {
+            wrapper,
+        })
+        result.current.mutate({ twoFactorToken: '2fa', code: '123456' })
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(result.current.data?.recoveryCodes).toEqual(['aaaa-bbbb'])
+        expect(usePlatformStore.getState().accessToken).toBeNull()
     })
 
     it('leaves the session empty when the login fails', async () => {

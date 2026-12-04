@@ -8,6 +8,7 @@ import { formatDatetime } from '@shared/lib/format'
 import { notifySuccess } from '@shared/ui/notify'
 import type { AuthSessionInfo } from '@/@types/auth'
 import RevokeSessionsDialog from '../components/RevokeSessionsDialog'
+import TwoFactorSection from '../components/TwoFactorSection'
 import { describeDevice } from '../lib/device'
 import {
     useRevokeOtherSessions,
@@ -21,8 +22,9 @@ const revokedText = (revoked: number) =>
     revoked === 1 ? 'Se cerró 1 sesión' : `Se cerraron ${revoked} sesiones`
 
 /**
- * Dónde tiene el usuario la sesión abierta, en todas sus empresas (S9.4):
- * puede cerrar una o todas las demás, con su contraseña.
+ * La seguridad del usuario: su verificación en dos pasos (S9.5) y dónde tiene
+ * la sesión abierta, en todas sus empresas (S9.4); puede cerrar una o todas
+ * las demás, con su contraseña.
  */
 const SessionsPage = () => {
     const { data: sessions = [], isLoading } = useSessions()
@@ -35,9 +37,19 @@ const SessionsPage = () => {
     return (
         <>
             <PageHeader
-                title="Sesiones activas"
-                description="Los equipos donde tu usuario tiene la sesión abierta. Cada sesión dura 12 horas como máximo."
-                actions={
+                title="Seguridad y sesiones"
+                description="Cómo entra tu usuario y dónde tiene la sesión abierta."
+            />
+            <TwoFactorSection />
+            <Card>
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h4 className="mb-1">Sesiones activas</h4>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            Los equipos donde tu usuario tiene la sesión
+                            abierta. Cada sesión dura 12 horas como máximo.
+                        </p>
+                    </div>
                     <Button
                         size="sm"
                         variant="solid"
@@ -46,9 +58,7 @@ const SessionsPage = () => {
                     >
                         Cerrar las demás
                     </Button>
-                }
-            />
-            <Card>
+                </div>
                 <Table>
                     <THead>
                         <Tr>

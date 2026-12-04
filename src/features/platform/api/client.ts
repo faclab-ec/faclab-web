@@ -2,12 +2,18 @@ import axios from 'axios'
 import type { AxiosError, AxiosRequestConfig } from 'axios'
 import appConfig from '@/configs/app.config'
 import type { DataResponse } from '@/@types/api'
+import type {
+    TwoFactorChallenge,
+    TwoFactorCode,
+    TwoFactorSetup,
+} from '@/@types/auth'
 import { fromAxiosError } from '@/utils/errors/ApiError'
 import { usePlatformStore } from '../store/usePlatformStore'
 import type {
     ChangeSubscriptionInput,
     CreatedTenant,
     CreateTenantInput,
+    PlatformEnrolledLogin,
     PlatformLoginResult,
     PlatformPlan,
     TenantDetail,
@@ -51,11 +57,48 @@ instance.interceptors.response.use(
 const request = async <T>(config: AxiosRequestConfig): Promise<T> =>
     (await instance.request<T>(config)).data
 
+/**
+ * La contraseña: la consola siempre pide el segundo factor después (S9.5),
+ * así que responde el token para darlo (`verify`) o configurarlo (`enroll`).
+ */
 export const platformLogin = (username: string, password: string) =>
-    request<DataResponse<PlatformLoginResult>>({
+    request<DataResponse<TwoFactorChallenge>>({
         method: 'POST',
         url: `${PLATFORM}/auth/login`,
         data: { username, password },
+    })
+
+const withTwoFactorToken = (twoFactorToken: string) => ({
+    Authorization: `Bearer ${twoFactorToken}`,
+})
+
+export const platformLoginTwoFactor = (
+    twoFactorToken: string,
+    body: TwoFactorCode
+) =>
+    request<DataResponse<PlatformLoginResult>>({
+        method: 'POST',
+        url: `${PLATFORM}/auth/login/two-factor`,
+        data: body,
+        headers: withTwoFactorToken(twoFactorToken),
+    })
+
+export const platformLoginTwoFactorSetup = (twoFactorToken: string) =>
+    request<DataResponse<TwoFactorSetup>>({
+        method: 'POST',
+        url: `${PLATFORM}/auth/login/two-factor/setup`,
+        headers: withTwoFactorToken(twoFactorToken),
+    })
+
+export const platformLoginTwoFactorEnroll = (
+    twoFactorToken: string,
+    code: string
+) =>
+    request<DataResponse<PlatformEnrolledLogin>>({
+        method: 'POST',
+        url: `${PLATFORM}/auth/login/two-factor/enroll`,
+        data: { code },
+        headers: withTwoFactorToken(twoFactorToken),
     })
 
 export const listTenants = (params: {

@@ -101,7 +101,7 @@ const UserDropdown = () => {
                         to="/sessions"
                     >
                         <HiOutlineDesktopComputer className="text-lg text-gray-400" />
-                        <span>Sesiones activas</span>
+                        <span>Seguridad y sesiones</span>
                     </Link>
                 </Dropdown.Item>
                 <Dropdown.Item

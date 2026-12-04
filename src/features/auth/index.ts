@@ -14,6 +14,7 @@ export { entryPathFor } from './lib/entryPath'
 export { tenantDisplayName } from './lib/tenant'
 export { default as TenantPicker } from './components/TenantPicker'
 export { default as TenantSwitchDialog } from './components/TenantSwitchDialog'
+export { default as TwoFactorLoginStep } from './components/TwoFactorLoginStep'
 export { signInSchema, changePasswordSchema } from './model/schemas'
 export type {
     SignInFormValues,
