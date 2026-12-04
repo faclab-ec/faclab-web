@@ -28,7 +28,7 @@ Frontend administrativo de **Faclab**, un sistema de gestión comercial para pym
 - **React 19** con **React Compiler** (`babel-plugin-react-compiler`) y **TypeScript 5.9** en modo strict
 - **Vite 7** como bundler y dev server (config en ESM: `vite.config.mts`)
 - **TanStack Query 5** para el estado del servidor y **Zustand 5** para el estado del cliente
-- **React Router 6**
+- **React Router 7**
 - **React Hook Form 7 + Zod 4** para formularios
 - **Axios** como cliente HTTP (un solo `httpClient`)
 - **Tailwind CSS 3** + `twin.macro`, con kit de UI propio (heredado de la plantilla Elstar), un solo layout y modo claro/oscuro

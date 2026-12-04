@@ -30,7 +30,7 @@ Verificado con: `npm start` sin warnings, `npm run build`, `npm run preview`, 23
 |---|---|---|
 | `axios` | 1.4.0 | 1.20.0 |
 | `lodash` | 4.17.21 | 4.18.1 |
-| `react-router-dom` | 6.30.3 | 6.30.6 |
+| `react-router-dom` | 6.30.3 | 6.30.6 (luego 7, ver abajo) |
 | `postcss` | 8.5.14 | 8.5.29 |
 | `tailwindcss` | 3.3.2 | 3.4.19 |
 | `twin.macro` | 3.3.1 | 3.4.1 |
@@ -64,7 +64,13 @@ De **56** avisos (3 críticos, 18 altos) a **10** (0 críticos, 5 altos, 5 moder
 | Aviso | Paquetes | Por qué sigue | Riesgo real |
 |---|---|---|---|
 | ReDoS en globs y selectores | `tailwindcss` 3 y sus transitivas (`braces`, `micromatch`, `chokidar`, `fast-glob`, `postcss-nested`, `postcss-selector-parser`), `twin.macro` | Solo se corrige con Tailwind 4 | Bajo: son herramientas de build que procesan el código del propio repositorio, no entradas de usuarios |
-| Redirección abierta con `\` en `<Link>` / `navigate` | `react-router-dom` 6 | Solo se corrige en la 7.18 | Mitigado: el único destino que controla un usuario es `?redirectUrl=` del login, y pasa por `safeRedirectPath` (`features/auth/lib`), que solo acepta rutas internas. El otro aviso (hidratación SSR) no aplica: no hay SSR |
+| Redirección abierta con `\` en `<Link>` / `navigate` | `react-router-dom` 6 | Corregido en la 7.18 (2026-12-04, ver abajo) | Estaba mitigado: el único destino que controla un usuario es `?redirectUrl=` del login, y pasa por `safeRedirectPath` (`features/auth/lib`), que solo acepta rutas internas. El otro aviso (hidratación SSR) no aplica: no hay SSR |
+
+## Migraciones hechas
+
+| Paquete | Antes | Ahora | Por qué |
+|---|---|---|---|
+| `react-router-dom` (y su `react-router`) | 6.30.6 | 7.18.7 (2026-12-04) | CVE-2026-139998 (ReDoS en `matchPath` con barras finales), alto, sin parche en la 6; también corrige la redirección abierta con `\` en `<Link>` / `navigate` que quedaba de la auditoría. Los *future flags* `v7_startTransition` y `v7_relativeSplatPath` ya estaban activos, así que solo se quitaron de `App.tsx`; la app usa el modo declarativo (`BrowserRouter`, `Routes`) y las mismas importaciones de `react-router-dom` |
 
 ## Migraciones aplazadas
 
@@ -72,7 +78,6 @@ De **56** avisos (3 críticos, 18 altos) a **10** (0 críticos, 5 altos, 5 moder
 |---|---|---|---|
 | `vite` | 8 | Usa Rolldown, y `@vitejs/plugin-react` 6 deja de incluir Babel, del que dependen React Compiler y `twin.macro` | Antes hay que decidir el reemplazo de `twin.macro` (5 archivos lo usan para leer el tema) y mover React Compiler al plugin de Babel que indique la guía de migración |
 | `tailwindcss` | 4 | Cambia el formato de configuración y el motor; `twin.macro` 3 es para Tailwind 3 y el safelist generado depende de la config actual | Migrar junto con el punto anterior; reemplazar las clases dinámicas `bg-${color}` del kit por tokens |
-| `react-router-dom` | 7 | Cambios de API y de paquetes | Los *future flags* `v7_startTransition` y `v7_relativeSplatPath` ya están activos en `App.tsx`; falta el cambio de paquetes y de API |
 | `eslint` | 10 | Sin necesidad actual | Revisar compatibilidad de los plugins antes de subir |
 | `prettier` | 3 | Reformatea todo el repositorio | Hacerlo en un commit aparte, solo de formato |
 | `typescript` | 7 | Compilador nuevo; sin necesidad actual | Esperar a que `typescript-eslint` lo soporte |
