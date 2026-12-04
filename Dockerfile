@@ -24,10 +24,13 @@ FROM caddy:2.11-alpine AS caddy
 RUN setcap -r /usr/bin/caddy
 
 
-# Mismo Alpine que caddy:2.11-alpine; mailcap da los tipos MIME a file_server
+# Mismo Alpine que caddy:2.11-alpine; mailcap da los tipos MIME a file_server.
+# apk upgrade trae los parches que la imagen base todavía no incluye (busybox
+# y OpenSSL en diciembre de 2026), los mismos que pide el escaneo de la imagen
 FROM alpine:3.23 AS production
 
-RUN apk add --no-cache mailcap && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache mailcap && \
     addgroup -S -g 10001 app && \
     adduser -S -D -H -h /srv -u 10001 -G app app && \
     mkdir -p /srv/runtime && \
