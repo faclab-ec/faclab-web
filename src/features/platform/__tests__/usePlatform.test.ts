@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '../api/client'
 import {
+    useDisableMyTwoFactor,
     usePlatformLogin,
+    usePlatformSignOut,
     usePlatformTwoFactorEnroll,
     usePlatformTwoFactorLogin,
     useSuspendTenant,
@@ -110,6 +112,43 @@ describe('the platform console session', () => {
 
         await waitFor(() => expect(result.current.isError).toBe(true))
         expect(usePlatformStore.getState().accessToken).toBeNull()
+    })
+
+    it('signs out with a notice for the next sign-in, which a sign-in clears', () => {
+        usePlatformStore.getState().signIn({
+            accessToken: 'tok',
+            expiresIn: 900,
+            displayName: 'Ops',
+        })
+
+        const { result } = renderHook(() => usePlatformSignOut(), { wrapper })
+        result.current('Ingresa de nuevo')
+
+        expect(usePlatformStore.getState()).toMatchObject({
+            accessToken: null,
+            notice: 'Ingresa de nuevo',
+        })
+        usePlatformStore.getState().signIn({
+            accessToken: 'tok',
+            expiresIn: 900,
+            displayName: 'Ops',
+        })
+        expect(usePlatformStore.getState().notice).toBeNull()
+    })
+
+    it('turns the factor off with the password and a code', async () => {
+        vi.mocked(api.disableMyTwoFactor).mockResolvedValue(undefined)
+
+        const { result } = renderHook(() => useDisableMyTwoFactor(), {
+            wrapper,
+        })
+        result.current.mutate({ password: 'pw', code: '123456' })
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(api.disableMyTwoFactor).toHaveBeenCalledWith({
+            password: 'pw',
+            code: '123456',
+        })
     })
 
     it('suspends a company with its reason', async () => {

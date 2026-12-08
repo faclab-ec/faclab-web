@@ -31,8 +31,17 @@
   @apply ml-0.5 text-red-500;
 }
 
+/*
+ * El error bajo un campo. Va en el flujo, pero su primera línea ocupa el margen
+ * inferior del campo: el margen negativo descuenta lo que usa una línea
+ * (5px + 1rem). Así una línea no mueve nada y cada línea de más empuja hacia
+ * abajo lo que sigue, en vez de subir sobre el campo.
+ */
 .form-explain {
-  @apply text-xs text-red-600 dark:text-red-400 absolute;
+  @apply text-xs text-red-600 dark:text-red-400;
+  min-height: 1rem;
+  margin-top: 5px;
+  margin-bottom: calc(-1rem - 5px);
 }
 
 .form-container {

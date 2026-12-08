@@ -18,6 +18,7 @@ import {
     usePlatformTwoFactorLogin,
     usePlatformTwoFactorSetup,
 } from '../hooks/usePlatform'
+import { usePlatformStore } from '../store/usePlatformStore'
 import {
     PLATFORM_ERROR_MESSAGES,
     type PlatformLoginResult,
@@ -44,6 +45,10 @@ const PlatformSignInPage = () => {
     // El token del segundo factor solo vive aquí, en memoria
     const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
+    // Lo que la consola avisa al salir (cambiar de app autenticadora)
+    const [info, setInfo] = useState<string | null>(
+        () => usePlatformStore.getState().notice
+    )
     // El token del operador recién enrolado, hasta que guarda sus códigos
     const enrolled = useRef<PlatformLoginResult | null>(null)
     const enter = () => navigate('/platform/tenants', { replace: true })
@@ -55,6 +60,7 @@ const PlatformSignInPage = () => {
 
     const submit = async (values: FormValues) => {
         setNotice(null)
+        setInfo(null)
         try {
             setChallenge(await login.mutateAsync(values))
         } catch {
@@ -103,6 +109,11 @@ const PlatformSignInPage = () => {
         <div className="mx-auto mt-24 w-full max-w-sm px-4">
             <h3 className="mb-1">Consola de plataforma</h3>
             <p className="mb-6 text-gray-500">Solo para el equipo de Faclab.</p>
+            {info && (
+                <Alert showIcon type="info" className="mb-4">
+                    {info}
+                </Alert>
+            )}
             {notice && (
                 <Alert showIcon type="danger" className="mb-4">
                     {notice}

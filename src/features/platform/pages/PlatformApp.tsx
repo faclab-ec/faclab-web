@@ -1,4 +1,11 @@
-import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import {
+    Link,
+    Navigate,
+    Outlet,
+    Route,
+    Routes,
+    useNavigate,
+} from 'react-router-dom'
 import Button from '@/components/ui/Button'
 import ThemeModeToggle from '@/components/template/ThemeModeToggle'
 import { lazy, Suspense } from 'react'
@@ -12,6 +19,7 @@ import { usePlatformSignOut } from '../hooks/usePlatform'
 const SignInPage = lazy(() => import('./PlatformSignInPage'))
 const TenantsPage = lazy(() => import('./PlatformTenantsPage'))
 const TenantPage = lazy(() => import('./PlatformTenantPage'))
+const AccountPage = lazy(() => import('./PlatformAccountPage'))
 
 /** La consola solo se ve con un token de plataforma vigente */
 const Shell = () => {
@@ -25,11 +33,20 @@ const Shell = () => {
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
             <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-                <span className="font-semibold">Faclab · Plataforma</span>
+                <Link to="/platform/tenants" className="font-semibold">
+                    Faclab · Plataforma
+                </Link>
                 <div className="flex items-center gap-3">
                     <span className="hidden text-sm text-gray-500 sm:inline">
                         {operator}
                     </span>
+                    <Button
+                        size="sm"
+                        variant="plain"
+                        onClick={() => navigate('/platform/account')}
+                    >
+                        Mi cuenta
+                    </Button>
                     <ThemeModeToggle />
                     <Button
                         size="sm"
@@ -61,6 +78,7 @@ const PlatformApp = () => (
             <Route element={<Shell />}>
                 <Route path="tenants" element={<TenantsPage />} />
                 <Route path="tenants/:id" element={<TenantPage />} />
+                <Route path="account" element={<AccountPage />} />
                 <Route path="*" element={<Navigate replace to="tenants" />} />
             </Route>
         </Routes>

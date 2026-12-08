@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from '../api/client'
 import { usePlatformStore } from '../store/usePlatformStore'
-import type { TwoFactorCode } from '@/@types/auth'
+import type {
+    ChangePasswordRequest,
+    TwoFactorCode,
+    TwoFactorReauthRequest,
+} from '@/@types/auth'
 import type {
     ChangeSubscriptionInput,
     CreateTenantInput,
@@ -69,15 +73,49 @@ export const usePlatformTwoFactorEnroll = () =>
             ).data,
     })
 
-
 export const usePlatformSignOut = () => {
     const queryClient = useQueryClient()
     const clear = usePlatformStore((state) => state.clear)
-    return () => {
-        clear()
+    return (notice?: string) => {
+        clear(notice)
         queryClient.removeQueries({ queryKey: PLATFORM_KEY })
     }
 }
+
+const MY_TWO_FACTOR_KEY = [...PLATFORM_KEY, 'account', 'two-factor'] as const
+
+/** El segundo factor del propio operador */
+export const useMyTwoFactor = () =>
+    useQuery({
+        queryKey: MY_TWO_FACTOR_KEY,
+        queryFn: async () => (await api.getMyTwoFactor()).data,
+    })
+
+export const useChangeMyPassword = () =>
+    useMutation({
+        mutationFn: (body: ChangePasswordRequest) => api.changeMyPassword(body),
+    })
+
+/** Códigos de recuperación nuevos: los anteriores dejan de servir */
+export const useRegenerateMyRecoveryCodes = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: async (body: TwoFactorReauthRequest) =>
+            (await api.regenerateMyRecoveryCodes(body)).data.recoveryCodes,
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: MY_TWO_FACTOR_KEY }),
+    })
+}
+
+/**
+ * Apaga el segundo factor para cambiar de app: la consola siempre lo pide,
+ * así que quien lo llama cierra la consola y el siguiente ingreso lo configura
+ */
+export const useDisableMyTwoFactor = () =>
+    useMutation({
+        mutationFn: (body: TwoFactorReauthRequest) =>
+            api.disableMyTwoFactor(body),
+    })
 
 export const useTenants = (filters: {
     q?: string
