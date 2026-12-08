@@ -91,8 +91,10 @@ const FormItem = (props: FormItemProps) => {
         return { ...style }
     }
 
-    const enterStyle = { opacity: 1, marginTop: 3, bottom: -21 }
-    const exitStyle = { opacity: 0, marginTop: -10 }
+    // Solo opacidad y un transform: el lugar del error lo da el CSS
+    // (.form-explain), y animarlo movería el formulario de abajo
+    const enterStyle = { opacity: 1, y: 0 }
+    const exitStyle = { opacity: 0, y: -8 }
     const initialStyle = exitStyle
 
     return (

@@ -1,5 +1,6 @@
+import type { Locator } from '@playwright/test'
 import { test, expect } from '../support/test'
-import { apiError, created, ok, CORE } from '../support/mockApi'
+import { apiError, created, noContent, ok, CORE } from '../support/mockApi'
 
 const PLATFORM = `${CORE}/platform`
 
@@ -54,6 +55,12 @@ const loginOk = () =>
         username: 'ops',
         displayName: 'Operadora Uno',
     })
+
+const box = async (locator: Locator) => {
+    const found = await locator.boundingBox()
+    if (!found) throw new Error('El elemento no está en la página')
+    return found
+}
 
 test.describe('Consola de plataforma', () => {
     test('sin ingresar lleva al ingreso de la plataforma', async ({ page }) => {
@@ -198,6 +205,22 @@ test.describe('Consola de plataforma', () => {
         await page.getByLabel('Código de 6 dígitos').fill('000000')
         await page.getByRole('button', { name: 'Verificar' }).click()
         await expect(page.getByText('El código no es válido')).toBeVisible()
+        // El mensaje ocupa dos líneas: va debajo de la caja y baja el botón,
+        // sin taparlos (FQA-H-3). `toPass`: espera a que termine su animación
+        await expect(async () => {
+            const input = await box(page.getByLabel('Código de 6 dígitos'))
+            const error = await box(
+                page
+                    .getByRole('alert')
+                    .filter({ hasText: 'El código no es válido' })
+            )
+            const button = await box(
+                page.getByRole('button', { name: 'Verificar' })
+            )
+            expect(error.height).toBeGreaterThan(20)
+            expect(error.y).toBeGreaterThanOrEqual(input.y + input.height)
+            expect(button.y).toBeGreaterThanOrEqual(error.y + error.height)
+        }).toPass()
         await page.getByLabel('Código de 6 dígitos').fill('123456')
         await page.getByRole('button', { name: 'Verificar' }).click()
         expect(
@@ -214,6 +237,10 @@ test.describe('Consola de plataforma', () => {
         expect(
             api.callsTo('GET', `${PLATFORM}/tenants`)[0].headers.authorization
         ).toBe('Bearer platform-token')
+        // A pantalla completa, sin el panel de marca del ingreso de las
+        // empresas: la tabla no se encierra en una columna angosta (FQA-H-3)
+        expect((await box(page.getByRole('main'))).width).toBeGreaterThan(900)
+        await expect(page.getByText('Tu negocio en orden')).toHaveCount(0)
 
         // Alta: la contraseña temporal se muestra una vez
         await page.getByRole('button', { name: 'Nueva empresa' }).click()
@@ -253,5 +280,110 @@ test.describe('Consola de plataforma', () => {
         expect(
             api.callsTo('POST', `${PLATFORM}/tenants/:id/suspend`)[0].body
         ).toEqual({ reason: 'falta de pago' })
+    })
+
+    test('el operador maneja su cuenta sin empresa', async ({ page, api }) => {
+        const twoFactor = {
+            enabled: true,
+            enabledAt: '2026-12-07T23:00:00Z',
+            recoveryCodesLeft: 3,
+            required: true,
+        }
+        api.post(`${PLATFORM}/auth/login`, challenge('verify'))
+        api.post(`${PLATFORM}/auth/login/two-factor`, loginOk)
+        api.get(`${PLATFORM}/tenants`, () =>
+            ok({ items: [], total: 0, limit: 20, offset: 0 })
+        )
+        api.get(`${PLATFORM}/plans`, () => ok([]))
+        api.get(`${PLATFORM}/account/two-factor`, () => ok(twoFactor))
+        api.post(`${PLATFORM}/account/change-password`, ({ body }) =>
+            (body as { currentPassword: string }).currentPassword ===
+            'operador-123'
+                ? noContent()
+                : apiError(
+                      401,
+                      'INVALID_CREDENTIALS',
+                      'current password is incorrect'
+                  )
+        )
+        api.post(`${PLATFORM}/account/two-factor/recovery-codes`, () => {
+            twoFactor.recoveryCodesLeft = 10
+            return ok({ recoveryCodes: ['gggg-hhhh-jjjj-kkkk-mmmm-nnnn'] })
+        })
+        api.post(`${PLATFORM}/account/two-factor/disable`, () => noContent())
+
+        await page.goto('/platform/sign-in')
+        await page.getByLabel('Usuario').fill('ops')
+        await page
+            .getByLabel('Contraseña', { exact: true })
+            .fill('operador-123')
+        await page.getByRole('button', { name: 'Ingresar' }).click()
+        await page.getByLabel('Código de 6 dígitos').fill('123456')
+        await page.getByRole('button', { name: 'Verificar' }).click()
+        await page.getByRole('button', { name: 'Mi cuenta' }).click()
+
+        await expect(page).toHaveURL(/\/platform\/account$/)
+        await expect(
+            page.getByText('Te quedan 3 códigos de recuperación')
+        ).toBeVisible()
+
+        // La contraseña: la actual equivocada se marca en su campo
+        await page.getByLabel('Contraseña actual').fill('otra-clave-1')
+        await page
+            .getByLabel('Nueva contraseña', { exact: true })
+            .fill('Granos-de-Cafe-2026')
+        await page
+            .getByLabel('Confirmar nueva contraseña')
+            .fill('Granos-de-Cafe-2026')
+        await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
+        await expect(
+            page.getByText('Contraseña actual incorrecta')
+        ).toBeVisible()
+        await page.getByLabel('Contraseña actual').fill('operador-123')
+        await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
+        await expect(page.getByText('Contraseña cambiada')).toBeVisible()
+        const change = api.callsTo(
+            'POST',
+            `${PLATFORM}/account/change-password`
+        )[1]
+        expect(change.body).toEqual({
+            currentPassword: 'operador-123',
+            newPassword: 'Granos-de-Cafe-2026',
+        })
+        expect(change.headers.authorization).toBe('Bearer platform-token')
+
+        // Códigos nuevos: se muestran una vez y el estado se actualiza
+        await page
+            .getByRole('button', { name: 'Nuevos códigos de recuperación' })
+            .click()
+        const codes = page.getByRole('dialog')
+        await codes.getByLabel('Tu contraseña').fill('Granos-de-Cafe-2026')
+        await codes.getByLabel('Código de 6 dígitos').fill('123456')
+        await codes.getByRole('button', { name: 'Crear códigos' }).click()
+        await expect(
+            codes.getByText('gggg-hhhh-jjjj-kkkk-mmmm-nnnn')
+        ).toBeVisible()
+        await codes.getByText('Los guardé en un lugar seguro').click()
+        await codes.getByRole('button', { name: 'Listo' }).click()
+        await expect(codes).toBeHidden()
+        await expect(
+            page.getByText('Te quedan 10 códigos de recuperación')
+        ).toBeVisible()
+
+        // Cambiar de app: sale de la consola y el ingreso dice qué sigue
+        await page
+            .getByRole('button', { name: 'Cambiar de app autenticadora' })
+            .click()
+        const newApp = page.getByRole('dialog')
+        await newApp.getByLabel('Tu contraseña').fill('Granos-de-Cafe-2026')
+        await newApp.getByLabel('Código de 6 dígitos').fill('654321')
+        await newApp.getByRole('button', { name: 'Cambiar de app' }).click()
+
+        await expect(page).toHaveURL(/\/platform\/sign-in$/)
+        await expect(page.getByText(/verás el código QR/)).toBeVisible()
+        expect(
+            api.callsTo('POST', `${PLATFORM}/account/two-factor/disable`)[0]
+                .body
+        ).toEqual({ password: 'Granos-de-Cafe-2026', code: '654321' })
     })
 })

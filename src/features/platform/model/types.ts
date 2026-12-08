@@ -127,6 +127,8 @@ export const PLATFORM_ERROR_MESSAGES: Record<string, string> = {
     PLATFORM_CONSOLE_DISABLED: 'La consola de plataforma está desactivada.',
     PERMISSION_DENIED:
         'Tu acceso a la consola ya no está vigente: ingresa de nuevo.',
+    PASSWORD_CHANGE_REQUIRED:
+        'Tu contraseña es temporal: cámbiala primero en el ingreso de tu empresa y vuelve a la consola.',
     TENANT_RUC_ALREADY_EXISTS: 'Ya existe una empresa con ese RUC.',
     TENANT_ALREADY_SUSPENDED: 'La empresa ya está suspendida.',
     TENANT_NOT_SUSPENDED: 'La empresa no está suspendida.',

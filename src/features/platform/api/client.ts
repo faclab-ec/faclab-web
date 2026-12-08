@@ -3,9 +3,13 @@ import type { AxiosError, AxiosRequestConfig } from 'axios'
 import appConfig from '@/configs/app.config'
 import type { DataResponse } from '@/@types/api'
 import type {
+    ChangePasswordRequest,
+    RecoveryCodes,
     TwoFactorChallenge,
     TwoFactorCode,
+    TwoFactorReauthRequest,
     TwoFactorSetup,
+    TwoFactorStatus,
 } from '@/@types/auth'
 import { fromAxiosError } from '@/utils/errors/ApiError'
 import { usePlatformStore } from '../store/usePlatformStore'
@@ -43,9 +47,11 @@ instance.interceptors.response.use(
     (error: AxiosError) => {
         const apiError = fromAxiosError(error)
         if (
-            ['TOKEN_EXPIRED', 'INVALID_TOKEN', 'AUTHENTICATION_REQUIRED'].includes(
-                apiError.code
-            ) &&
+            [
+                'TOKEN_EXPIRED',
+                'INVALID_TOKEN',
+                'AUTHENTICATION_REQUIRED',
+            ].includes(apiError.code) &&
             usePlatformStore.getState().accessToken
         ) {
             usePlatformStore.getState().clear()
@@ -99,6 +105,37 @@ export const platformLoginTwoFactorEnroll = (
         url: `${PLATFORM}/auth/login/two-factor/enroll`,
         data: { code },
         headers: withTwoFactorToken(twoFactorToken),
+    })
+
+// La cuenta del propio operador, sin empresa: su contraseña y su segundo
+// factor. Cambiar el factor pide la contraseña y un código otra vez.
+
+export const getMyTwoFactor = () =>
+    request<DataResponse<TwoFactorStatus>>({
+        method: 'GET',
+        url: `${PLATFORM}/account/two-factor`,
+    })
+
+export const changeMyPassword = (body: ChangePasswordRequest) =>
+    request<void>({
+        method: 'POST',
+        url: `${PLATFORM}/account/change-password`,
+        data: body,
+    })
+
+export const regenerateMyRecoveryCodes = (body: TwoFactorReauthRequest) =>
+    request<DataResponse<RecoveryCodes>>({
+        method: 'POST',
+        url: `${PLATFORM}/account/two-factor/recovery-codes`,
+        data: body,
+    })
+
+/** Lo apaga: el siguiente ingreso a la consola lo configura de nuevo */
+export const disableMyTwoFactor = (body: TwoFactorReauthRequest) =>
+    request<void>({
+        method: 'POST',
+        url: `${PLATFORM}/account/two-factor/disable`,
+        data: body,
     })
 
 export const listTenants = (params: {

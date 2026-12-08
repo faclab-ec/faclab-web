@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import Loading from '@/components/shared/Loading'
 import { protectedRoutes, publicRoutes } from '@app/routes/routes.config'
 import appConfig from '@/configs/app.config'
@@ -13,15 +13,14 @@ import RouteTracker from '@app/RouteTracker'
 
 const { authenticatedEntryPath } = appConfig
 
-// La consola de plataforma (S8.5): fuera de las rutas de una empresa
-const PlatformApp = lazy(() => import('@features/platform/pages/PlatformApp'))
+// La consola de plataforma (/platform) no pasa por aquí: `Layouts` la dibuja
+// sin el layout de una empresa
 
 const AllRoutes = () => {
     const userAuthority = useSession()?.permissions ?? []
 
     return (
         <Routes>
-            <Route path="/platform/*" element={<PlatformApp />} />
             <Route path="/" element={<ProtectedRoute />}>
                 <Route
                     path="/"
