@@ -8,6 +8,9 @@ import {
 } from 'react-router-dom'
 import Button from '@/components/ui/Button'
 import ThemeModeToggle from '@/components/template/ThemeModeToggle'
+import Logo from '@/components/template/Logo'
+import { MODE_DARK } from '@/constants/theme.constant'
+import { useThemeStore } from '@/stores'
 import { lazy, Suspense } from 'react'
 import Loading from '@/components/shared/Loading'
 import {
@@ -27,14 +30,22 @@ const Shell = () => {
     const signedIn = usePlatformSignedIn()
     const operator = usePlatformStore((state) => state.operatorName)
     const signOut = usePlatformSignOut()
+    const mode = useThemeStore((state) => state.mode)
 
     if (!signedIn) return <Navigate replace to="/platform/sign-in" />
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
             <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-                <Link to="/platform/tenants" className="font-semibold">
-                    Faclab · Plataforma
+                <Link
+                    to="/platform/tenants"
+                    className="flex items-center gap-3"
+                    aria-label="Faclab · Plataforma"
+                >
+                    <Logo size={28} mode={mode === MODE_DARK ? 'dark' : 'light'} />
+                    <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
+                        Plataforma
+                    </span>
                 </Link>
                 <div className="flex items-center gap-3">
                     <span className="hidden text-sm text-gray-500 sm:inline">

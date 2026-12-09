@@ -48,9 +48,16 @@ type TenantSelectionStep = {
     tenants: TenantOption[]
 }
 
-// LOGIN_LOCKED, TWO_FACTOR_REQUIRED y los del segundo factor, en español
+// LOGIN_LOCKED, TWO_FACTOR_REQUIRED, los del segundo factor y NO_ACTIVE_TENANT
+// (credenciales correctas, pero ninguna empresa activa), en español
+const SIGN_IN_ERROR_MESSAGES = {
+    ...TWO_FACTOR_ERROR_MESSAGES,
+    NO_ACTIVE_TENANT:
+        'Tu usuario no tiene acceso a ninguna empresa activa. Habla con el administrador de tu empresa.',
+}
+
 const signInErrorMessage = (err: unknown): string =>
-    getErrorMessage(err, 'No se pudo iniciar sesión', TWO_FACTOR_ERROR_MESSAGES)
+    getErrorMessage(err, 'No se pudo iniciar sesión', SIGN_IN_ERROR_MESSAGES)
 
 const SignInForm = () => {
     const navigate = useNavigate()

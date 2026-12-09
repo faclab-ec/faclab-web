@@ -15,6 +15,9 @@ const COMMON_ERROR_MESSAGES: ErrorMessages = {
     // S8.4: suscripción suspendida, cancelada o con la prueba vencida
     SUBSCRIPTION_READ_ONLY:
         'La suscripción de la empresa no está activa: solo se puede consultar.',
+    // Una cédula o un RUC que el core rechaza: largo, provincia o dígito
+    // verificador (empresas, clientes, proveedores)
+    INVALID_TAX_ID: 'La cédula o el RUC no es válido: revisa los dígitos.',
 }
 
 export function getErrorMessage(

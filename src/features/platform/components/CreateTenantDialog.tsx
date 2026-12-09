@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input'
 import { ControlledSelect } from '@/components/ui/Form/controlled'
 import { FormContainer, FormItem } from '@/components/ui/Form'
 import { notifyError, notifySuccess } from '@shared/ui/notify'
+import { isApiError } from '@/utils/errors/ApiError'
 import { useCreateTenant, usePlans } from '../hooks/usePlatform'
 import { PLATFORM_ERROR_MESSAGES, type CreatedTenant } from '../model/types'
 
@@ -45,6 +46,7 @@ const CreateTenantDialog = ({ open, onClose }: Props) => {
         handleSubmit,
         control,
         reset,
+        setError,
         formState: { errors },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
@@ -78,6 +80,14 @@ const CreateTenantDialog = ({ open, onClose }: Props) => {
             )
             setCreated(result)
         } catch (err) {
+            // El dígito verificador solo lo revisa el core: su error va sobre
+            // el campo, como el de los 13 dígitos
+            if (isApiError(err) && err.code === 'INVALID_TAX_ID') {
+                setError('ruc', {
+                    message: 'El RUC no es válido: revisa los dígitos',
+                })
+                return
+            }
             notifyError(err, 'No se pudo crear la empresa', {
                 messages: PLATFORM_ERROR_MESSAGES,
             })
