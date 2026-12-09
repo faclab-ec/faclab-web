@@ -137,6 +137,25 @@ test.describe('Inicio de sesión', () => {
         await expect(page).toHaveURL(/\/sign-in/)
     })
 
+    test('un usuario sin empresa activa lo ve en español', async ({
+        page,
+        api,
+    }) => {
+        // Credenciales correctas, pero ninguna membresía activa (FQA-H-4)
+        api.post(`${AUTH}/login`, () =>
+            apiError(403, 'NO_ACTIVE_TENANT', 'the user has no active tenant')
+        )
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+
+        await expect(page.getByRole('alert')).toContainText(
+            'Tu usuario no tiene acceso a ninguna empresa activa. Habla con el administrador de tu empresa.'
+        )
+        await expect(page.getByText('no active tenant')).toHaveCount(0)
+        await expect(page).toHaveURL(/\/sign-in/)
+    })
+
     test('no envía el formulario con campos vacíos', async ({ page, api }) => {
         await page.goto('/sign-in')
         await page.getByRole('button', { name: 'Ingresar' }).click()

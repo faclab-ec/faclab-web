@@ -70,6 +70,13 @@ test.describe('Consola de plataforma', () => {
         await expect(
             page.getByRole('heading', { name: 'Consola de plataforma' })
         ).toBeVisible()
+        // Con la marca de Faclab y lo que hace la consola, no lo que ofrece
+        // el producto (FQA-H-5)
+        await expect(page.getByRole('img', { name: 'Faclab' })).not.toHaveCount(0)
+        await expect(
+            page.getByText('Uso interno del equipo de Faclab.')
+        ).toBeVisible()
+        await expect(page.getByText('Tu negocio en orden')).toHaveCount(0)
     })
 
     test('un usuario que no es operador no entra', async ({ page, api }) => {
@@ -178,13 +185,20 @@ test.describe('Consola de plataforma', () => {
             ok({ items: [tenant({ status })], total: 1, limit: 20, offset: 0 })
         )
         api.get(`${PLATFORM}/tenants/:id`, () => ok(detail({ status })))
-        api.post(`${PLATFORM}/tenants`, () =>
-            created({
-                tenantId: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
-                tenantCreated: true,
-                userCreated: true,
-                adminPassword: 'Temporal-1234',
-            })
+        // El primer RUC tiene mal el dígito verificador: solo el core lo revisa
+        api.post(`${PLATFORM}/tenants`, ({ body }) =>
+            (body as { ruc?: string }).ruc === '0990000000009'
+                ? apiError(
+                      422,
+                      'INVALID_TAX_ID',
+                      'Invalid ID or RUC: 0990000000009. The number does not match a valid Ecuadorian ID or RUC.'
+                  )
+                : created({
+                      tenantId: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
+                      tenantCreated: true,
+                      userCreated: true,
+                      adminPassword: 'Temporal-1234',
+                  })
         )
         api.post(`${PLATFORM}/tenants/:id/suspend`, () => {
             status = 'suspended'
@@ -241,20 +255,35 @@ test.describe('Consola de plataforma', () => {
         // empresas: la tabla no se encierra en una columna angosta (FQA-H-3)
         expect((await box(page.getByRole('main'))).width).toBeGreaterThan(900)
         await expect(page.getByText('Tu negocio en orden')).toHaveCount(0)
+        // Sin el «Select...» en inglés de un selector de filas que no cambiaba
+        // nada: la consola pide páginas de 20 y no ofrece otro tamaño
+        await expect(page.getByText('Select...')).toHaveCount(0)
+        await expect(page.getByLabel('Filas por página')).toHaveCount(0)
+        // La cabecera lleva el logo de Faclab (FQA-H-5)
+        await expect(
+            page.getByRole('link', { name: 'Faclab · Plataforma' })
+        ).toBeVisible()
 
         // Alta: la contraseña temporal se muestra una vez
         await page.getByRole('button', { name: 'Nueva empresa' }).click()
         const dialog = page.getByRole('dialog', { name: 'Nueva empresa' })
-        await dialog.getByLabel('RUC').fill('0990000000001')
+        await dialog.getByLabel('RUC').fill('0990000000009')
         await dialog.getByLabel('Razón social').fill('Ferretería Nueva S.A.')
         await dialog.getByLabel('Usuario del administrador').fill('nueva-admin')
         await dialog
             .getByLabel('Correo del administrador')
             .fill('admin@nueva.test')
         await dialog.getByRole('button', { name: 'Crear empresa' }).click()
+        // En español y sobre el campo, no el texto del core (FQA-H-7)
+        await expect(
+            dialog.getByText('El RUC no es válido: revisa los dígitos')
+        ).toBeVisible()
+        await expect(page.getByText('Invalid ID or RUC')).toHaveCount(0)
+        await dialog.getByLabel('RUC').fill('0990000000001')
+        await dialog.getByRole('button', { name: 'Crear empresa' }).click()
         await expect(dialog).toContainText('Temporal-1234')
         expect(
-            api.callsTo('POST', `${PLATFORM}/tenants`)[0].body
+            api.callsTo('POST', `${PLATFORM}/tenants`)[1].body
         ).toMatchObject({
             ruc: '0990000000001',
             adminUsername: 'nueva-admin',
@@ -265,6 +294,9 @@ test.describe('Consola de plataforma', () => {
         await page.getByRole('button', { name: 'El Tornillo' }).click()
         await expect(page.getByText('Facturas autorizadas')).toBeVisible()
         await expect(page.getByText('42')).toBeVisible()
+        // Los recursos del plan con su nombre, no su código (FQA-H-8)
+        await expect(page.getByText('Sucursales activas')).toBeVisible()
+        await expect(page.getByText('branches', { exact: true })).toHaveCount(0)
         await page.getByRole('button', { name: 'Suspender empresa' }).click()
         const confirm = page.getByRole('dialog', {
             name: 'Suspender la empresa',

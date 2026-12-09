@@ -44,6 +44,7 @@ type DataTableProps<T> = {
     onCheckBoxChange?: (checked: boolean, row: T) => void
     onIndeterminateCheckBoxChange?: (checked: boolean, rows: Row<T>[]) => void
     onPaginationChange?: (page: number) => void
+    /** Cambia las filas por página: sin este callback no hay selector */
     onSelectChange?: (num: number) => void
     /** El orden lo resuelve el servidor: sin este callback no hay ordenamiento */
     onSort?: (sort: OnSortParam) => void
@@ -146,13 +147,17 @@ function DataTable<T>(
 
     const [sorting, setSorting] = useState<ColumnSort[] | null>(null)
 
+    // El tamaño actual siempre es una opción: uno fuera de la lista dejaba el
+    // selector vacío, con el «Select...» de react-select
     const pageSizeOption = useMemo(
         () =>
-            pageSizes.map((number) => ({
-                value: number,
-                label: `${number} / página`,
-            })),
-        [pageSizes]
+            [...new Set([...pageSizes, pageSize])]
+                .sort((a, b) => a - b)
+                .map((number) => ({
+                    value: number,
+                    label: `${number} / página`,
+                })),
+        [pageSizes, pageSize]
     )
 
     const handleCheckBoxChange = (checked: boolean, row: T) => {
@@ -383,21 +388,23 @@ function DataTable<T>(
                             total={total}
                             onChange={handlePaginationChange}
                         />
-                        <div style={{ minWidth: 132 }}>
-                            <Select
-                                aria-label="Filas por página"
-                                size="sm"
-                                menuPlacement="top"
-                                isSearchable={false}
-                                value={pageSizeOption.filter(
-                                    (option) => option.value === pageSize
-                                )}
-                                options={pageSizeOption}
-                                onChange={(option) =>
-                                    handleSelectChange(option?.value)
-                                }
-                            />
-                        </div>
+                        {onSelectChange && (
+                            <div style={{ minWidth: 132 }}>
+                                <Select
+                                    aria-label="Filas por página"
+                                    size="sm"
+                                    menuPlacement="top"
+                                    isSearchable={false}
+                                    value={pageSizeOption.filter(
+                                        (option) => option.value === pageSize
+                                    )}
+                                    options={pageSizeOption}
+                                    onChange={(option) =>
+                                        handleSelectChange(option?.value)
+                                    }
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

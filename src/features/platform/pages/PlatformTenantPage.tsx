@@ -15,6 +15,7 @@ import {
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { notifyError, notifySuccess } from '@shared/ui/notify'
 import { formatDate } from '@shared/lib/format'
+import { PLAN_RESOURCE_LABELS } from '@features/subscription'
 import {
     useActivateTenant,
     useChangeSubscription,
@@ -29,6 +30,11 @@ import {
     TENANT_STATUS_TONES,
     type PlatformSubscriptionStatus,
 } from '../model/types'
+
+// Los nombres de la pantalla de suscripción; un recurso nuevo sin traducción
+// muestra su código
+const resourceLabel = (resource: string): string =>
+    (PLAN_RESOURCE_LABELS as Record<string, string>)[resource] ?? resource
 
 const STATUS_OPTIONS = (
     Object.keys(
@@ -182,7 +188,7 @@ const PlatformTenantPage = () => {
                             key={usage.resource}
                             className="flex justify-between py-2 text-sm"
                         >
-                            <span>{usage.resource}</span>
+                            <span>{resourceLabel(usage.resource)}</span>
                             <span className="tabular-nums">
                                 {usage.used} de {usage.limit ?? 'sin límite'}
                             </span>

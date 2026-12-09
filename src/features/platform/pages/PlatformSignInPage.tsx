@@ -19,6 +19,7 @@ import {
     usePlatformTwoFactorSetup,
 } from '../hooks/usePlatform'
 import { usePlatformStore } from '../store/usePlatformStore'
+import PlatformAuthFrame from '../components/PlatformAuthFrame'
 import {
     PLATFORM_ERROR_MESSAGES,
     type PlatformLoginResult,
@@ -71,7 +72,7 @@ const PlatformSignInPage = () => {
     if (challenge) {
         const twoFactorToken = challenge.twoFactorToken
         return (
-            <div className="mx-auto mt-24 w-full max-w-sm px-4">
+            <PlatformAuthFrame>
                 <TwoFactorLoginStep
                     key={twoFactorToken}
                     step={challenge.step}
@@ -101,12 +102,12 @@ const PlatformSignInPage = () => {
                         setNotice(reason ?? null)
                     }}
                 />
-            </div>
+            </PlatformAuthFrame>
         )
     }
 
     return (
-        <div className="mx-auto mt-24 w-full max-w-sm px-4">
+        <PlatformAuthFrame>
             <h3 className="mb-1">Consola de plataforma</h3>
             <p className="mb-6 text-gray-500">Solo para el equipo de Faclab.</p>
             {info && (
@@ -162,7 +163,7 @@ const PlatformSignInPage = () => {
                     </Button>
                 </FormContainer>
             </form>
-        </div>
+        </PlatformAuthFrame>
     )
 }
 

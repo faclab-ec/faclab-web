@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { ApiError } from '@/utils/errors/ApiError'
-import { getErrorRequestId } from '../getErrorMessage'
+import { getErrorMessage, getErrorRequestId } from '../getErrorMessage'
 
 describe('getErrorRequestId', () => {
     it('lo toma de un ApiError', () => {
@@ -31,5 +31,19 @@ describe('getErrorRequestId', () => {
         ).toBeUndefined()
         expect(getErrorRequestId(new Error('x'))).toBeUndefined()
         expect(getErrorRequestId('x')).toBeUndefined()
+    })
+})
+
+describe('getErrorMessage', () => {
+    it('una cédula o un RUC inválido se dice en español en cualquier pantalla', () => {
+        // El core lo responde en inglés con su propio código (FQA-H-7)
+        const error = new ApiError({
+            code: 'INVALID_TAX_ID',
+            message: 'Invalid ID or RUC: 1710034060.',
+            status: 422,
+        })
+        expect(getErrorMessage(error, 'No se pudo guardar')).toBe(
+            'La cédula o el RUC no es válido: revisa los dígitos.'
+        )
     })
 })
