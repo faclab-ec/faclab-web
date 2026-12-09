@@ -255,6 +255,10 @@ test.describe('Consola de plataforma', () => {
         // empresas: la tabla no se encierra en una columna angosta (FQA-H-3)
         expect((await box(page.getByRole('main'))).width).toBeGreaterThan(900)
         await expect(page.getByText('Tu negocio en orden')).toHaveCount(0)
+        // Sin el «Select...» en inglés de un selector de filas que no cambiaba
+        // nada: la consola pide páginas de 20 y no ofrece otro tamaño
+        await expect(page.getByText('Select...')).toHaveCount(0)
+        await expect(page.getByLabel('Filas por página')).toHaveCount(0)
         // La cabecera lleva el logo de Faclab (FQA-H-5)
         await expect(
             page.getByRole('link', { name: 'Faclab · Plataforma' })
