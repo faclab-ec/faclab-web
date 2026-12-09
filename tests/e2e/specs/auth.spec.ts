@@ -210,6 +210,41 @@ test.describe('Inicio de sesión', () => {
             })
         ).toBeVisible()
     })
+
+    test('tras el cambio obligatorio avisa y entra sin recargar', async ({
+        page,
+        api,
+    }) => {
+        mockEmptyBackend(api)
+        acceptLogin(api, { mustChangePassword: true })
+        api.post(`${AUTH}/change-password`, () => noContent())
+
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+        await expect(page).toHaveURL(/\/change-password$/)
+
+        // Desde el cambio el backend ya no lo exige; el /me del login quedó en
+        // caché diciendo lo contrario (FQA-H-9)
+        api.get(`${AUTH}/me`, () => ok(buildSession()))
+        await page.getByLabel('Contraseña actual').fill('secreto-123')
+        await page
+            .getByLabel('Nueva contraseña', { exact: true })
+            .fill('Granos-de-Cafe-2026')
+        await page
+            .getByLabel('Confirmar nueva contraseña')
+            .fill('Granos-de-Cafe-2026')
+        await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
+
+        await expect(page.getByText('Contraseña actualizada')).toBeVisible()
+        await expect(page).toHaveURL(/\/home$/)
+        await expect(
+            page.getByRole('heading', { name: 'Resumen', exact: true })
+        ).toBeVisible()
+        expect(api.callsTo('POST', `${AUTH}/change-password`)[0].body).toEqual({
+            currentPassword: 'secreto-123',
+            newPassword: 'Granos-de-Cafe-2026',
+        })
+    })
 })
 
 /** La contraseña responde el paso del segundo factor (S9.5) */

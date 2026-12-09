@@ -42,6 +42,20 @@ export const ME_QUERY_KEY = ['auth', 'me'] as const
 type Tokens = { accessToken: string; expiresIn: number }
 
 /**
+ * Lee `/me` del servidor y lo deja en la caché. Nunca la copia en caché: una
+ * sesión recién abierta o renovada puede decir otra cosa (empresa, rol, si
+ * debe cambiar la contraseña) que la de hace un momento.
+ */
+async function readSession(
+    qc: QueryClient,
+    accessToken?: string
+): Promise<Session> {
+    const { data: session } = await apiMe(accessToken)
+    qc.setQueryData(ME_QUERY_KEY, session)
+    return session
+}
+
+/**
  * Abre la sesión con los tokens de una empresa: lee `/me` con el token nuevo,
  * guarda tokens y sesión de una vez, avisa a las otras pestañas y programa la
  * renovación. `tenant` les avisa que cambió la empresa (descartan lo cargado).
@@ -51,10 +65,7 @@ async function adoptTokens(
     tokens: Tokens,
     notify: 'tokens' | 'tenant' | null
 ): Promise<Session> {
-    const session = await qc.fetchQuery({
-        queryKey: ME_QUERY_KEY,
-        queryFn: async () => (await apiMe(tokens.accessToken)).data,
-    })
+    const session = await readSession(qc, tokens.accessToken)
     useAuthStore.getState().signIn(tokens, session)
     if (notify) {
         authChannel.post({
@@ -285,21 +296,22 @@ export function useSwitchTenant() {
     })
 }
 
+/**
+ * Cambia la contraseña y devuelve la sesión renovada: los tokens y el `/me` de
+ * antes aún dicen "debe cambiar la contraseña" (FQA-H-9).
+ */
 export function useChangePassword() {
     const qc = useQueryClient()
     const setSession = useAuthStore((s) => s.setSession)
 
-    return useMutation<void, unknown, ChangePasswordRequest>({
-        mutationFn: (body) => apiChangePassword(body),
-        onSuccess: async () => {
-            // Los tokens vigentes aún dicen "debe cambiar la contraseña"
+    return useMutation<Session, unknown, ChangePasswordRequest>({
+        mutationFn: async (body) => {
+            await apiChangePassword(body)
             const newTokens = await refreshSession()
             refreshScheduler.start(newTokens.expiresIn)
-            const session = await qc.fetchQuery({
-                queryKey: ME_QUERY_KEY,
-                queryFn: async () => (await apiMe()).data,
-            })
+            const session = await readSession(qc)
             setSession(session)
+            return session
         },
     })
 }

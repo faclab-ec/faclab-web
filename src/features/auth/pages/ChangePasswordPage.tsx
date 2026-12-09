@@ -3,19 +3,19 @@ import { FormItem, FormContainer } from '@/components/ui/Form'
 import Alert from '@/components/ui/Alert'
 import PasswordInput from '@/components/shared/PasswordInput'
 import useTimeOutMessage from '@/utils/hooks/useTimeOutMessage'
-import { useAuthStore, useSession } from '@/stores/useAuthStore'
+import { useSession } from '@/stores/useAuthStore'
 import { isApiError } from '@/utils/errors/ApiError'
 import { PASSWORD_HINT, weakPasswordMessage } from '@shared/lib/passwordPolicy'
-import { ROLE } from '@/constants/roles.constant'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
-import appConfig from '@/configs/app.config'
+import { notifySuccess } from '@shared/ui/notify'
 import {
     changePasswordSchema,
     type ChangePasswordFormValues,
 } from '../model/schemas'
 import { useChangePassword, useLogout } from '../hooks/useAuth'
+import { entryPathFor } from '../lib/entryPath'
 
 const ChangePasswordPage = () => {
     const navigate = useNavigate()
@@ -42,16 +42,12 @@ const ChangePasswordPage = () => {
 
     const onSubmit = async (values: ChangePasswordFormValues) => {
         try {
-            await changePasswordMutation.mutateAsync({
+            const renewed = await changePasswordMutation.mutateAsync({
                 currentPassword: values.currentPassword,
                 newPassword: values.newPassword,
             })
-            const role = useAuthStore.getState().session?.role
-            if (role === ROLE.CASHIER) {
-                navigate('/pos', { replace: true })
-            } else {
-                navigate(appConfig.authenticatedEntryPath, { replace: true })
-            }
+            notifySuccess('Contraseña actualizada')
+            navigate(entryPathFor(renewed), { replace: true })
         } catch (err) {
             const weak = weakPasswordMessage(err)
             if (isApiError(err) && err.code === 'INVALID_CREDENTIALS') {
