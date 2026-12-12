@@ -19,13 +19,24 @@ import {
 import { mockCatalog } from './catalog'
 import { builder, posProducts } from './pos'
 
+// The browser runs in America/Guayaquil (timezoneId in playwright.config.ts) and the runner
+// in its own zone, UTC in CI: from 19:00 to midnight in Ecuador the runner's day is already
+// the next one. The dates are counted from the browser's day
+const BROWSER_TIME_ZONE = 'America/Guayaquil'
+
 const day = (offset: number): string => {
-    const date = new Date()
-    date.setDate(date.getDate() + offset)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-        date.getDate()
-    )}`
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: BROWSER_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date())
+    const part = (type: string) =>
+        Number(parts.find((p) => p.type === type)?.value)
+    const date = new Date(
+        Date.UTC(part('year'), part('month') - 1, part('day') + offset)
+    )
+    return date.toISOString().slice(0, 10)
 }
 
 export const TODAY = day(0)
