@@ -135,7 +135,7 @@ export const buildSteps = ({
             key: 'sequences',
             title: 'Secuenciales iniciales',
             description:
-                'Solo si vienes de otro sistema: desde qué número sigue cada punto de emisión.',
+                'Solo si vienes de otro sistema: sigue su numeración en el mismo punto de emisión, o crea un punto nuevo que empieza en 1.',
             state: state(hasSequences),
             optional: true,
             path: '/settings/sequences',

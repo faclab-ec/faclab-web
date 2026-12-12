@@ -37,6 +37,9 @@ export const testInvoice = (
     number: null,
     authorizedAt: null,
     reason: null,
+    issueCode: null,
+    attempts: 0,
+    nextAttemptAt: null,
     ...overrides,
 })
 

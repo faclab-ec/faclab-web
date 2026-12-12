@@ -1,21 +1,45 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Alert from '@/components/ui/Alert'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
-import Select from '@/components/ui/Select'
-import LabeledField from '@/components/shared/LabeledField'
 import DataTable, { type ColumnDef } from '@/components/shared/DataTable'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import { useBranchesList, useEmissionPointsList } from '@features/organization'
 import { useSequences } from '../hooks/useInvoicing'
 import { sequenceRows, type SequenceRow } from '../model/sequences'
-import { VOUCHER_TYPE_LABELS, type VoucherType } from '../model/types'
+import { VOUCHER_TYPE_LABELS } from '../model/types'
 import NextSequenceModal from '../components/NextSequenceModal'
 
 // Una ferretería tiene pocas sucursales y puntos de emisión: se traen todos
 const ALL = { limit: 1000 }
 
-const DOC_TYPE_OPTIONS = Object.entries(VOUCHER_TYPE_LABELS).map(
-    ([value, label]) => ({ value: value as VoucherType, label })
+/**
+ * Para quien viene de otro sistema: seguir su numeración en el mismo punto, o
+ * empezar en 1 con un punto nuevo (QA FQA-H-15)
+ */
+const ComingFromAnotherSystem = () => (
+    <Alert showIcon className="mb-4" type="info">
+        <p className="font-semibold">¿Vienes de otro sistema de facturación?</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+            <li>
+                Si sigues con el mismo punto de emisión que usabas, ajusta aquí
+                desde qué número continúa cada documento.
+            </li>
+            <li>
+                O crea un punto de emisión nuevo en la sucursal y asígnaselo a
+                la caja: empieza en 1 y no hay que ajustar nada. Se hace en{' '}
+                <Link
+                    className="font-semibold underline"
+                    to="/settings/branches"
+                >
+                    Sucursales
+                </Link>
+                .
+            </li>
+        </ul>
+    </Alert>
 )
 
 const SequencesPage = () => {
@@ -23,7 +47,6 @@ const SequencesPage = () => {
     const emissionPoints = useEmissionPointsList(ALL)
     const sequences = useSequences()
     const [editing, setEditing] = useState<SequenceRow | null>(null)
-    const [docType, setDocType] = useState<VoucherType>('01')
 
     const queries = [branches, emissionPoints, sequences]
     const rows =
@@ -31,8 +54,7 @@ const SequencesPage = () => {
             ? sequenceRows(
                   branches.data.items,
                   emissionPoints.data.items,
-                  sequences.data,
-                  docType
+                  sequences.data
               )
             : []
 
@@ -69,6 +91,11 @@ const SequencesPage = () => {
             ),
         },
         {
+            header: 'Documento',
+            accessorKey: 'docType',
+            cell: (props) => VOUCHER_TYPE_LABELS[props.row.original.docType],
+        },
+        {
             header: 'Último emitido',
             accessorKey: 'lastSequence',
             cell: (props) => (
@@ -93,7 +120,11 @@ const SequencesPage = () => {
                 <Button
                     size="xs"
                     variant="plain"
-                    aria-label={`Ajustar secuencial ${props.row.original.establishment}-${props.row.original.emissionPoint}`}
+                    aria-label={`Ajustar secuencial de ${VOUCHER_TYPE_LABELS[
+                        props.row.original.docType
+                    ].toLowerCase()} ${props.row.original.establishment}-${
+                        props.row.original.emissionPoint
+                    }`}
                     onClick={() => setEditing(props.row.original)}
                 >
                     Ajustar
@@ -104,25 +135,12 @@ const SequencesPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Secuenciales"
                 description="Número del próximo comprobante de cada establecimiento y punto de emisión. Facturas y notas de crédito numeran aparte. Nunca retrocede."
             />
-            <Card className="mb-4">
-                <div className="p-4 max-w-xs">
-                    <LabeledField label="Documento">
-                        <Select
-                            options={DOC_TYPE_OPTIONS}
-                            value={DOC_TYPE_OPTIONS.find(
-                                (option) => option.value === docType
-                            )}
-                            onChange={(option) => {
-                                if (option) setDocType(option.value)
-                            }}
-                        />
-                    </LabeledField>
-                </div>
-            </Card>
+            <ComingFromAnotherSystem />
             <Card bodyClass="p-0">
                 <DataTable
                     columns={columns}
@@ -135,7 +153,6 @@ const SequencesPage = () => {
             {editing && (
                 <NextSequenceModal
                     row={editing}
-                    docType={docType}
                     onClose={() => setEditing(null)}
                 />
             )}

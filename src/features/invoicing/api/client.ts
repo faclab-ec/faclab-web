@@ -11,6 +11,7 @@ import type {
     InvoiceQueryParams,
     InvoicingStatus,
     SriSequence,
+    UploadedCertificate,
     VoucherType,
 } from '../model/types'
 
@@ -35,7 +36,7 @@ export const uploadCertificate = (file: File, password: string) => {
     // hasta el archivo
     formData.append('password', password)
     formData.append('file', file)
-    return httpClient.post<DataResponse<Certificate>>(
+    return httpClient.post<DataResponse<UploadedCertificate>>(
         `${HOST}/api/certificates`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }

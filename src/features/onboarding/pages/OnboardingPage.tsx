@@ -9,7 +9,12 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import Spinner from '@/components/ui/Spinner'
-import { ErrorState, PageHeader, StatusBadge } from '@/components/shared'
+import {
+    ErrorState,
+    FROM_ONBOARDING,
+    PageHeader,
+    StatusBadge,
+} from '@/components/shared'
 import { useCompanyConfig, useInvoicingStatus } from '@features/invoicing'
 import GoLiveDialog from '../components/GoLiveDialog'
 import VerificationPanel from '../components/VerificationPanel'
@@ -107,7 +112,11 @@ const OnboardingPage = () => {
         }
         if (!step.path) return null
         return (
-            <Link className="mt-3 inline-block" to={step.path}>
+            <Link
+                className="mt-3 inline-block"
+                state={FROM_ONBOARDING}
+                to={step.path}
+            >
                 <Button
                     size="sm"
                     variant={step.state === 'done' ? 'default' : 'solid'}

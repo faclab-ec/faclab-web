@@ -501,12 +501,12 @@ test.describe('Numeración de las notas de crédito', () => {
         )
 
         await page.goto('/settings/sequences')
-        const row = page.getByRole('row').filter({ hasText: '001' }).last()
-        await expect(row).toContainText('000000041')
-
-        await page.getByRole('combobox').first().click()
-        await page.getByRole('option', { name: 'Nota de crédito' }).click()
+        // Cada documento en su fila (QA FQA-H-14): ninguno pisa al otro
+        const invoices = page.getByRole('row').filter({ hasText: 'Factura' })
+        await expect(invoices).toContainText('000000041')
+        const row = page.getByRole('row').filter({ hasText: 'Nota de crédito' })
         await expect(row).toContainText('000000003')
+
         await row.getByRole('button', { name: /Ajustar secuencial/ }).click()
         await page.getByRole('dialog').getByRole('spinbutton').fill('10')
         await page

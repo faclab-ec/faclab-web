@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Card from '@/components/ui/Card'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import Button from '@/components/ui/Button'
 import Select from '@/components/ui/Select'
 import { ConfirmDialog } from '@/components/shared'
@@ -51,6 +52,7 @@ const UsersPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Usuarios"
                 description="Gestiona los usuarios del sistema"
@@ -197,10 +199,10 @@ const UsersPage = () => {
                 <p>
                     ¿Restablecer la verificación de{' '}
                     <strong>{actions.twoFactorDialog.username}</strong>? Sus
-                    sesiones se cierran y en su próximo ingreso la configura
-                    con un teléfono nuevo. Hazlo solo si perdió el teléfono y
-                    sus códigos de recuperación, y después de confirmar su
-                    identidad (en persona o por un canal que ya conoces).
+                    sesiones se cierran y en su próximo ingreso la configura con
+                    un teléfono nuevo. Hazlo solo si perdió el teléfono y sus
+                    códigos de recuperación, y después de confirmar su identidad
+                    (en persona o por un canal que ya conoces).
                 </p>
             </ConfirmDialog>
         </>

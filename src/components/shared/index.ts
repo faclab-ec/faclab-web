@@ -1,4 +1,9 @@
 export { default as AuthorityCheck } from './AuthorityCheck'
+export {
+    default as BackToOnboarding,
+    FROM_ONBOARDING,
+    ONBOARDING_PATH,
+} from './BackToOnboarding'
 export { default as BarList } from './BarList'
 export { default as ConfirmDialog } from './ConfirmDialog'
 export { default as DataTable } from './DataTable'

@@ -25,7 +25,10 @@ import AddressSection from '../components/AddressSection'
 import SriSection from '../components/SriSection'
 import CertificateSection from '../components/CertificateSection'
 import IssuerLogoSection from '../components/IssuerLogoSection'
+import UploadCertificateDialog from '../components/UploadCertificateDialog'
+import { useCertificateActions } from '../hooks/useCertificateActions'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 
 /** Sin perfil todavía: se parte de los datos de la empresa de la sesión */
 const valuesFromTenant = (
@@ -58,11 +61,27 @@ const CompanyConfigPage = () => {
         handleSubmit,
         control,
         reset,
-        formState: { errors, isSubmitting },
+        setValue,
+        formState: { errors, isSubmitting, isDirty },
     } = useForm<CompanyConfigFormValues>({
         resolver: zodResolver(companyConfigSchema),
         defaultValues: valuesFromTenant(tenant),
     })
+
+    // Un certificado subido aquí que no quedó en uso (la empresa tiene otro
+    // vigente) queda elegido en el formulario: basta guardar
+    const certificateActions = useCertificateActions({
+        onUploadedNotInUse: (certificate) => {
+            setValue('signingCertId', certificate.id, { shouldDirty: true })
+            return 'El nuevo quedó elegido aquí: guarda el perfil para usarlo.'
+        },
+    })
+    // Subirlo recarga el perfil: lo que no se guardó se perdería
+    const uploadBlockedReason = !config
+        ? 'Guarda el perfil para subir el certificado: se valida contra su RUC.'
+        : isDirty
+        ? 'Guarda los cambios del perfil antes de subir un certificado.'
+        : null
 
     useEffect(() => {
         if (config) {
@@ -134,6 +153,7 @@ const CompanyConfigPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Perfil fiscal"
                 description={
@@ -183,6 +203,8 @@ const CompanyConfigPage = () => {
                             control={control}
                             isSubmitting={isSubmitting}
                             certificates={certificates}
+                            uploadBlockedReason={uploadBlockedReason}
+                            onUpload={certificateActions.openUpload}
                         />
                     </div>
 
@@ -203,6 +225,15 @@ const CompanyConfigPage = () => {
                     <IssuerLogoSection hasLogo={config.hasLogo} />
                 </Card>
             )}
+            <UploadCertificateDialog
+                isOpen={certificateActions.isUploadDialogOpen}
+                form={certificateActions.form}
+                fileInputRef={certificateActions.fileInputRef}
+                watchedFile={certificateActions.watchedFile}
+                ruc={config?.taxId}
+                onClose={certificateActions.handleUploadClose}
+                onSubmit={certificateActions.onUploadSubmit}
+            />
         </>
     )
 }
