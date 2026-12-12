@@ -12,13 +12,16 @@ import {
     ADMIN,
     INVOICING,
     apiError,
+    created,
     file,
     noContent,
     ok,
 } from '../support/mockApi'
+import { profile } from '../fixtures/onboarding'
 import { buildEmissionPoint, mockOrganization } from '../fixtures/organization'
 import { TENANT } from '../support/session'
 import type {
+    Certificate,
     CompanyConfig,
     InvoiceDelivery,
 } from '@/features/invoicing/model/types'
@@ -479,6 +482,83 @@ test.describe('Perfil fiscal', () => {
         ).toBeDisabled()
     })
 
+    test('sube un certificado desde el perfil y lo deja elegido para guardarlo', async ({
+        page,
+        api,
+        signIn,
+    }) => {
+        mockEmptyBackend(api)
+        await signIn()
+        const certificate = (overrides: Partial<Certificate>): Certificate => ({
+            id: 'cert-1',
+            taxIds: [TENANT.ruc],
+            serialNumber: '01',
+            subject: `CN=${TENANT.legalName}`,
+            issuer: 'CN=Entidad certificadora de prueba',
+            validFrom: '2025-12-20T12:00:00.000Z',
+            validTo: '2026-12-20T12:00:00.000Z',
+            fileName: 'actual.p12',
+            uploadedAt: '2025-12-20T12:00:00.000Z',
+            ...overrides,
+        })
+        const renewed = certificate({
+            id: 'cert-2',
+            validTo: '2028-12-20T12:00:00.000Z',
+            fileName: 'renovado.p12',
+        })
+        let certificates = [certificate({})]
+        let config = profile({ signingCertId: 'cert-1' })
+        api.get(`${INVOICING}/company-config`, () => ok(config))
+        api.put(`${INVOICING}/company-config`, ({ body }) => {
+            config = { ...config, ...(body as Partial<CompanyConfig>) }
+            return ok(config)
+        })
+        api.get(`${INVOICING}/certificates`, () => ok(certificates))
+        // La empresa tiene uno vigente: el nuevo no queda en uso solo
+        // (QA FQA-H-12)
+        api.post(`${INVOICING}/certificates`, () => {
+            certificates = [...certificates, renewed]
+            return created({ ...renewed, selected: false })
+        })
+
+        await page.goto('/settings/company-config')
+        const upload = page.getByRole('button', { name: 'Subir certificado' })
+        await expect(upload).toBeEnabled()
+        // Subirlo recarga el perfil: con cambios sin guardar, espera
+        await page
+            .getByLabel('Correo de respuesta')
+            .fill('ventas@eltornillo.ec')
+        await expect(upload).toBeDisabled()
+        await expect(
+            page.getByText('Guarda los cambios del perfil antes de subir')
+        ).toBeVisible()
+        await page.getByLabel('Correo de respuesta').fill('')
+        await expect(upload).toBeEnabled()
+
+        await upload.click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog).toContainText(`RUC ${TENANT.ruc}`)
+        await dialog.getByLabel('Archivo del certificado').setInputFiles({
+            name: 'renovado.p12',
+            mimeType: 'application/x-pkcs12',
+            buffer: Buffer.from([0x30, 0x82]),
+        })
+        await expect(dialog).toContainText('renovado.p12')
+        await dialog.getByLabel('Contraseña del certificado').fill('clave')
+        await dialog.getByRole('button', { name: 'Subir', exact: true }).click()
+
+        await expect(
+            page.getByText(/guarda el perfil para usarlo/)
+        ).toBeVisible()
+        await expect(page.getByText(/renovado\.p12 \(/)).toBeVisible()
+        await page.getByRole('button', { name: 'Guardar perfil' }).click()
+
+        await expect(page.getByText('Perfil fiscal guardado')).toBeVisible()
+        expect(
+            api.callsTo('PUT', `${INVOICING}/company-config`)[0].body
+        ).toMatchObject({ signingCertId: 'cert-2' })
+    })
+
     test('ajusta el secuencial de un punto de emisión', async ({
         page,
         api,
@@ -517,20 +597,59 @@ test.describe('Perfil fiscal', () => {
 
         await page.goto('/settings/sequences')
         const issued = page.getByRole('row').filter({ hasText: '000000041' })
+        await expect(issued).toContainText('Factura')
         await expect(issued).toContainText('42')
-        // El punto que todavía no factura empieza en 1
+        // Sin filtro: cada punto con su factura y su nota de crédito
+        // (QA FQA-H-14); la del punto que todavía no factura empieza en 1
         const fresh = page.getByRole('row').filter({ hasText: 'Caja 2' })
-        await expect(fresh).toContainText('1')
+        await expect(fresh).toHaveCount(2)
+        await expect(fresh.nth(0)).toContainText('Factura')
+        await expect(fresh.nth(1)).toContainText('Nota de crédito')
+        // Las dos opciones de quien viene de otro sistema (QA FQA-H-15)
+        await expect(
+            page.getByText('¿Vienes de otro sistema de facturación?')
+        ).toBeVisible()
 
         await page
-            .getByRole('button', { name: 'Ajustar secuencial 001-002' })
+            .getByRole('button', {
+                name: 'Ajustar secuencial de factura 001-002',
+            })
             .click()
-        const dialog = page.getByRole('dialog', { name: 'Secuencial 001-002' })
+        const dialog = page.getByRole('dialog', {
+            name: 'Secuencial de factura 001-002',
+        })
+        await expect(
+            dialog.getByText('Todavía no emite facturas.')
+        ).toBeVisible()
         await dialog.getByLabel('Siguiente número').fill('100')
         await dialog.getByRole('button', { name: 'Guardar' }).click()
 
         await expect(dialog).toBeHidden()
         const [update] = api.callsTo('PUT', `${INVOICING}/sequences/001/002`)
         expect(update.body).toEqual({ nextSequence: 100, docType: '01' })
+
+        await page
+            .getByRole('button', {
+                name: 'Ajustar secuencial de nota de crédito 001-001',
+            })
+            .click()
+        const creditNotes = page.getByRole('dialog', {
+            name: 'Secuencial de nota de crédito 001-001',
+        })
+        await expect(
+            creditNotes.getByText('Todavía no emite notas de crédito.')
+        ).toBeVisible()
+        await creditNotes.getByLabel('Siguiente número').fill('7')
+        await creditNotes.getByRole('button', { name: 'Guardar' }).click()
+
+        await expect(creditNotes).toBeHidden()
+        const [creditNoteUpdate] = api.callsTo(
+            'PUT',
+            `${INVOICING}/sequences/001/001`
+        )
+        expect(creditNoteUpdate.body).toEqual({
+            nextSequence: 7,
+            docType: '04',
+        })
     })
 })

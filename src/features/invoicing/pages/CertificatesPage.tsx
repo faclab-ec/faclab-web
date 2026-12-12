@@ -1,5 +1,6 @@
 import Card from '@/components/ui/Card'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import Button from '@/components/ui/Button'
 import Dialog from '@/components/ui/Dialog'
 import { HiOutlineUpload } from 'react-icons/hi'
@@ -21,6 +22,7 @@ const CertificatesPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Certificados Digitales"
                 description="Gestiona los certificados .p12 para firma de facturas electrónicas"
@@ -60,8 +62,9 @@ const CertificatesPage = () => {
                     onDelete={actions.openDelete}
                 />
                 <p className="text-xs text-gray-500 mt-3">
-                    Después de subir un certificado, selecciónalo en el Perfil
-                    fiscal. Solo sirven los del RUC de la empresa, y el
+                    Si la empresa no tiene un certificado vigente, el que subas
+                    queda en uso. Para cambiar el que está en uso, elígelo en el
+                    Perfil fiscal. Solo sirven los del RUC de la empresa, y el
                     certificado en uso no se puede eliminar.
                 </p>
             </Card>
@@ -71,6 +74,7 @@ const CertificatesPage = () => {
                 form={actions.form}
                 fileInputRef={actions.fileInputRef}
                 watchedFile={actions.watchedFile}
+                ruc={config?.taxId}
                 onClose={actions.handleUploadClose}
                 onSubmit={actions.onUploadSubmit}
             />

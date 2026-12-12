@@ -8,6 +8,16 @@ export const INVOICING_ERROR_MESSAGES: ErrorMessages = {
         'El certificado es de otro RUC: sube uno de la empresa.',
     CERTIFICATE_RUC_UNKNOWN:
         'El certificado no indica ningún RUC ni cédula: no sirve para firmar facturas.',
+    // Al subir un certificado (QA FQA-H-11): van sobre su campo del diálogo
+    CERTIFICATE_PASSWORD_INVALID:
+        'La contraseña no abre el certificado: usa la que te dio la entidad certificadora con el archivo.',
+    CERTIFICATE_FILE_INVALID:
+        'El archivo no es un certificado .p12 válido con su clave privada.',
+    CERTIFICATE_FILE_TYPE_INVALID: 'Solo se aceptan archivos .p12.',
+    CERTIFICATE_FILE_TOO_LARGE:
+        'El archivo pesa más de 64 KB: no parece un certificado .p12.',
+    CERTIFICATE_FILE_REQUIRED: 'Elige el archivo .p12 del certificado.',
+    CERTIFICATE_EXPIRED: 'El certificado ya venció: sube uno vigente.',
     CERTIFICATE_IN_USE:
         'El certificado está en uso: selecciona otro en el Perfil fiscal antes de eliminarlo.',
     SEQUENCE_CANNOT_GO_BACK:

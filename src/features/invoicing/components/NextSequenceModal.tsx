@@ -15,19 +15,23 @@ import type { SequenceRow } from '../model/sequences'
 import { VOUCHER_TYPE_LABELS, type VoucherType } from '../model/types'
 
 interface NextSequenceModalProps {
+    // Un punto de emisión y un documento: facturas y notas de crédito numeran
+    // aparte
     row: SequenceRow
-    docType?: VoucherType
     onClose: () => void
 }
 
 const FORM_ID = 'next-sequence'
 
+const NOTHING_ISSUED: Record<VoucherType, string> = {
+    '01': 'Todavía no emite facturas.',
+    '04': 'Todavía no emite notas de crédito.',
+}
+
 /** Dónde continúa la numeración de un punto de emisión; nunca retrocede. */
-const NextSequenceModal = ({
-    row,
-    docType = '01',
-    onClose,
-}: NextSequenceModalProps) => {
+const NextSequenceModal = ({ row, onClose }: NextSequenceModalProps) => {
+    const { docType } = row
+    const document = VOUCHER_TYPE_LABELS[docType]
     const setNext = useSetNextSequence()
     const {
         register,
@@ -50,9 +54,7 @@ const NextSequenceModal = ({
             })
             notifySuccess(
                 'Secuencial actualizado',
-                `La próxima ${VOUCHER_TYPE_LABELS[
-                    docType
-                ].toLowerCase()} ${series} lleva el número ${nextSequence}`
+                `La próxima ${document.toLowerCase()} ${series} lleva el número ${nextSequence}`
             )
             onClose()
         } catch (err) {
@@ -65,7 +67,7 @@ const NextSequenceModal = ({
     return (
         <FormModal
             isOpen
-            title={`Secuencial ${series}`}
+            title={`Secuencial de ${document.toLowerCase()} ${series}`}
             formId={FORM_ID}
             width={440}
             isSubmitting={setNext.isPending}
@@ -76,7 +78,7 @@ const NextSequenceModal = ({
                     <p className="mb-4 text-gray-500 dark:text-gray-400">
                         {row.lastSequence
                             ? `Último número emitido: ${row.lastSequence}.`
-                            : 'Todavía no emite facturas.'}{' '}
+                            : NOTHING_ISSUED[docType]}{' '}
                         Por ejemplo, para continuar la numeración de un sistema
                         anterior. No puede volver a un número ya emitido.
                     </p>

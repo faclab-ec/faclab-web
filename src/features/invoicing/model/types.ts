@@ -13,6 +13,13 @@ export interface Certificate {
     uploadedAt: string
 }
 
+/** POST /api/certificates: whether the company signs with it from now on */
+export interface UploadedCertificate extends Certificate {
+    // It had no certificate in force (QA FQA-H-12); optional until
+    // faclab-invoicing sends it
+    selected?: boolean
+}
+
 // Values defined by faclab-invoicing
 export const RIMPE_REGIMES = ['EMPRENDEDOR', 'NEGOCIO_POPULAR'] as const
 export type RimpeRegime = (typeof RIMPE_REGIMES)[number]
@@ -163,6 +170,9 @@ export type InvoiceIssueCode =
     | ReadinessErrorCode
     | 'SRI_UNAVAILABLE'
     | 'SRI_PROCESSING'
+    | 'STORAGE_UNAVAILABLE'
+    | 'XML_SCHEMA_INVALID'
+    | 'INVOICE_DATA_INVALID'
     | 'UNEXPECTED_ERROR'
 
 // faclab-invoicing writes technical messages in English: these are for users
@@ -185,6 +195,10 @@ export const ISSUE_LABELS: Record<
         'La venta es de un RUC distinto al del perfil fiscal: revisa el RUC del perfil',
     SRI_UNAVAILABLE: 'El SRI no respondió',
     SRI_PROCESSING: 'El SRI aún está procesando la factura',
+    STORAGE_UNAVAILABLE: 'No se pudo guardar el documento de la factura',
+    XML_SCHEMA_INVALID:
+        'El XML de la factura no cumple el esquema del SRI: avisa a soporte',
+    INVOICE_DATA_INVALID: 'La factura tiene datos que el SRI no acepta',
     UNEXPECTED_ERROR: 'Error inesperado al procesar la factura',
     CERTIFICATE_EXPIRING_SOON: 'El certificado de firma vence pronto',
     TEST_ENVIRONMENT:

@@ -1,12 +1,19 @@
 import { HiOutlineCheckCircle, HiOutlineXCircle } from 'react-icons/hi'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import { notifyError } from '@shared/ui/notify'
-import type { InvoicingStatus } from '@features/invoicing'
+import { formatDatetime } from '@shared/lib/format'
+import { notifyError, notifyWarning } from '@shared/ui/notify'
+import {
+    isIssuerIssue,
+    issueLabel,
+    useRetryInvoice,
+    type InvoicingStatus,
+} from '@features/invoicing'
 import { useSubmitTestInvoice, useTestInvoice } from '../hooks/useOnboarding'
 import {
     ONBOARDING_ERROR_MESSAGES,
     TEST_INVOICE_STATUS_LABELS,
+    type TestInvoice,
 } from '../model/types'
 
 interface Props {
@@ -14,9 +21,77 @@ interface Props {
     blocked: boolean
 }
 
+/** Cuándo se vuelve a intentar la factura de prueba, o por qué no se reintenta sola */
+function retryText(test: TestInvoice, code: string): string {
+    if (test.nextAttemptAt) {
+        const at = formatDatetime(test.nextAttemptAt, {
+            hour: '2-digit',
+            minute: '2-digit',
+        })
+        return `Se reintenta sola a las ${at}.`
+    }
+    if (isIssuerIssue(code)) {
+        return 'Se retoma sola cuando se corrija el perfil fiscal o el certificado.'
+    }
+    return 'Ya no se reintenta sola: reinténtala o escribe a soporte con la referencia.'
+}
+
+/**
+ * La factura de prueba sigue en proceso porque su último intento falló: por qué,
+ * cuándo se reintenta y un reintento a mano (QA FQA-H-17)
+ */
+const HeldTestInvoice = ({
+    test,
+    code,
+    onRetried,
+}: {
+    test: TestInvoice & { id: string }
+    code: string
+    onRetried: () => void
+}) => {
+    const retry = useRetryInvoice()
+
+    const retryNow = async () => {
+        try {
+            const result = await retry.mutateAsync(test.id)
+            if (result.issue) {
+                notifyWarning(
+                    'La factura de prueba sigue detenida',
+                    issueLabel(result.issue.code)
+                )
+            }
+        } catch (err) {
+            notifyError(err, 'No se pudo reintentar la factura de prueba')
+        } finally {
+            onRetried()
+        }
+    }
+
+    return (
+        <Alert showIcon className="mb-3" type="warning">
+            <p>
+                El último intento no se pudo completar: {issueLabel(code)}.{' '}
+                {retryText(test, code)}
+            </p>
+            <p className="mt-1 text-xs">
+                Referencia para soporte:{' '}
+                <span className="font-mono">{test.id}</span>
+            </p>
+            <Button
+                className="mt-2"
+                loading={retry.isPending}
+                size="xs"
+                onClick={retryNow}
+            >
+                Reintentar ahora
+            </Button>
+        </Alert>
+    )
+}
+
 /** Readiness de la facturación y la factura de prueba contra el SRI de pruebas */
 const VerificationPanel = ({ invoicing, blocked }: Props) => {
-    const { data: test } = useTestInvoice()
+    const { data: test, refetch: refetchTest } = useTestInvoice()
     const submit = useSubmitTestInvoice()
     const issues = invoicing?.issues ?? []
     const errors = issues.filter((issue) => issue.severity === 'error')
@@ -47,7 +122,7 @@ const VerificationPanel = ({ invoicing, blocked }: Props) => {
             </p>
             {errors.map((issue) => (
                 <Alert key={issue.code} showIcon type="danger">
-                    {issue.message}
+                    {issueLabel(issue.code)}
                 </Alert>
             ))}
 
@@ -65,6 +140,15 @@ const VerificationPanel = ({ invoicing, blocked }: Props) => {
                         {TEST_INVOICE_STATUS_LABELS[test?.status ?? 'NONE']}
                         {test?.number && <> · {test.number}</>}
                     </p>
+                    {test?.status === 'PROCESSING' &&
+                        test.id &&
+                        test.issueCode && (
+                            <HeldTestInvoice
+                                code={test.issueCode}
+                                test={{ ...test, id: test.id }}
+                                onRetried={() => void refetchTest()}
+                            />
+                        )}
                     {test?.status === 'REJECTED' && test.reason && (
                         <Alert showIcon className="mb-3" type="danger">
                             {test.reason}

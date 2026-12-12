@@ -63,9 +63,8 @@ const InvoicePreviewDialog = ({
                                 <InvoiceReason invoice={invoice} />
                             </div>
                             {invoice.issue && (
-                                <p className="text-xs text-gray-400 mt-1 break-words">
-                                    {invoice.issue.message} (intentos:{' '}
-                                    {invoice.attempts})
+                                <p className="text-xs text-gray-400 mt-1">
+                                    Intentos: {invoice.attempts}
                                 </p>
                             )}
                         </div>

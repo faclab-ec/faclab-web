@@ -23,7 +23,14 @@ export interface TestInvoice {
     id: string | null
     number: string | null
     authorizedAt: string | null
+    // Why it was rejected (the SRI's text) or, while processing, the technical
+    // message in English: shown only when rejected
     reason: string | null
+    // While processing: why the last attempt failed, how many failed and when
+    // it is tried again (QA FQA-H-17). Optional until faclab-invoicing sends them
+    issueCode?: string | null
+    attempts?: number
+    nextAttemptAt?: string | null
 }
 
 export const TEST_INVOICE_STATUS_LABELS: Record<TestInvoiceStatus, string> = {

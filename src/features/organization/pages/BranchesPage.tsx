@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import DataTable, { type ColumnDef } from '@/components/shared/DataTable'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import StatusBadge, { ActiveBadge } from '@/components/shared/StatusBadge'
 import { DeleteConfirmDialog, FormModal } from '@/components/shared'
 import useCrudOperations from '@shared/hooks/useCrudOperations'
@@ -137,6 +138,7 @@ const BranchesPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Sucursales"
                 description={

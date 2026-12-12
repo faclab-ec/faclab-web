@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card'
 import DataTable, { type ColumnDef } from '@/components/shared/DataTable'
 import EmptyState from '@/components/shared/EmptyState'
 import PageHeader from '@/components/shared/PageHeader'
+import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import StatusBadge from '@/components/shared/StatusBadge'
 import { formatDatetime } from '@shared/lib/format'
 import { notifyError } from '@shared/ui/notify'
@@ -95,6 +96,7 @@ const ImportsPage = () => {
 
     return (
         <>
+            <BackToOnboarding />
             <PageHeader
                 title="Importar datos"
                 description="Carga productos, presentaciones, precios, clientes, proveedores y saldos iniciales desde Excel o CSV. Primero se valida todo el archivo; nada se importa hasta que lo confirmes."

@@ -1,4 +1,6 @@
 import type { Control, FieldErrors } from 'react-hook-form'
+import { HiOutlineUpload } from 'react-icons/hi'
+import Button from '@/components/ui/Button'
 import { FormItem } from '@/components/ui/Form'
 import { ControlledSelect } from '@/components/ui/Form/controlled'
 import type { CompanyConfigFormValues } from '../model/schemas'
@@ -11,13 +13,23 @@ interface CertificateSectionProps {
     control: Control<CompanyConfigFormValues>
     isSubmitting: boolean
     certificates: Certificate[]
+    onUpload: () => void
+    // Por qué no se puede subir ahora (sin perfil guardado, cambios sin
+    // guardar); null si se puede
+    uploadBlockedReason: string | null
 }
 
+/**
+ * El certificado con el que firma la empresa, y su subida desde aquí mismo:
+ * sin ir y volver a Certificados Digitales (QA FQA-H-12)
+ */
 const CertificateSection = ({
     errors,
     control,
     isSubmitting,
     certificates,
+    onUpload,
+    uploadBlockedReason,
 }: CertificateSectionProps) => {
     const certOptions: CertOption[] = [
         { value: null, label: '— Sin certificado —' },
@@ -52,12 +64,23 @@ const CertificateSection = ({
                         placeholder="— Sin certificado —"
                     />
                 </FormItem>
-                {certificates.length === 0 && (
-                    <p className="text-xs text-gray-400 mt-1">
-                        No hay certificados disponibles. Sube uno en la sección
-                        de Certificados Digitales.
-                    </p>
-                )}
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <Button
+                        type="button"
+                        size="sm"
+                        icon={<HiOutlineUpload />}
+                        disabled={isSubmitting || !!uploadBlockedReason}
+                        onClick={onUpload}
+                    >
+                        Subir certificado
+                    </Button>
+                    <span className="text-xs text-gray-500">
+                        {uploadBlockedReason ??
+                            (certificates.length === 0
+                                ? 'La empresa todavía no tiene certificados: sube su .p12.'
+                                : 'Si la empresa no tiene uno vigente, el que subas queda en uso.')}
+                    </span>
+                </div>
             </div>
         </section>
     )

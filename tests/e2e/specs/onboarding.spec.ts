@@ -6,7 +6,7 @@ import {
     profile,
     testInvoice,
 } from '../fixtures/onboarding'
-import { invoicingReady } from '../fixtures/invoicing'
+import { buildInvoice, invoicingReady } from '../fixtures/invoicing'
 import { ADMIN, INVOICING, apiError, ok } from '../support/mockApi'
 import { TENANT } from '../support/session'
 import { ROLE } from '@/constants/roles.constant'
@@ -64,6 +64,19 @@ test.describe('Puesta en marcha', () => {
         await expect(
             steps.filter({ hasText: '9. Paso a producción' })
         ).toContainText('Primero la verificación en pruebas')
+
+        // Cada paso abre su pantalla, que ofrece volver aquí (QA FQA-H-12)
+        await steps
+            .filter({ hasText: '1. Perfil fiscal' })
+            .getByRole('button', { name: 'Configurar' })
+            .click()
+        await expect(page).toHaveURL(/\/settings\/company-config$/)
+        await page
+            .getByRole('link', { name: 'Volver a Puesta en marcha' })
+            .click()
+        await expect(
+            main.getByRole('heading', { name: 'Puesta en marcha' })
+        ).toBeVisible()
     })
 
     test('verifica en pruebas con una factura de prueba y pasa a producción confirmando', async ({
@@ -150,6 +163,67 @@ test.describe('Puesta en marcha', () => {
             confirmRuc: TENANT.ruc,
             acknowledge: true,
         })
+    })
+
+    test('una factura de prueba detenida dice por qué y se reintenta a mano', async ({
+        page,
+        api,
+        signIn,
+    }) => {
+        mockEmptyBackend(api)
+        await signIn()
+        api.get(`${ADMIN}/onboarding`, () => ok(builtChecklist()))
+        api.get(`${INVOICING}/company-config`, () => ok(profile()))
+        api.get(`${INVOICING}/invoicing/status`, () =>
+            ok(invoicingReady({ environment: 1 }))
+        )
+        // El SRI no respondió: sigue en proceso y se reintenta sola (QA FQA-H-17)
+        let retried = false
+        api.get(TEST_INVOICE, () =>
+            ok(
+                retried
+                    ? testInvoice({
+                          status: 'AUTHORIZED',
+                          id: 't1',
+                          number: '001-001-000000509',
+                      })
+                    : testInvoice({
+                          status: 'PROCESSING',
+                          id: 't1',
+                          number: '001-001-000000509',
+                          reason: 'connect ETIMEDOUT 186.42.1.1:443',
+                          issueCode: 'SRI_UNAVAILABLE',
+                          attempts: 2,
+                          nextAttemptAt: '2026-01-15T15:05:00.000Z',
+                      })
+            )
+        )
+        api.post(`${INVOICING}/invoices/:id/retry`, () => {
+            retried = true
+            return ok(buildInvoice({ id: 't1', status: 'authorized' }))
+        })
+
+        await page.goto('/settings/onboarding')
+        const verification = page
+            .getByRole('main')
+            .getByRole('listitem')
+            .filter({ hasText: '8. Verificación' })
+        await expect(verification).toContainText(
+            'El último intento no se pudo completar: El SRI no respondió.'
+        )
+        await expect(verification).toContainText('Se reintenta sola a las')
+        await expect(verification).toContainText('Referencia para soporte: t1')
+        // El texto técnico en inglés no se muestra
+        await expect(verification).not.toContainText('ETIMEDOUT')
+
+        await verification
+            .getByRole('button', { name: 'Reintentar ahora' })
+            .click()
+
+        await expect(verification).toContainText('Autorizada por el SRI')
+        expect(
+            api.callsTo('POST', `${INVOICING}/invoices/t1/retry`)
+        ).toHaveLength(1)
     })
 
     test('un error del servidor al pasar a producción se explica', async ({
