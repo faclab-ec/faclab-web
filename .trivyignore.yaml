@@ -12,3 +12,12 @@ vulnerabilities:
       only serves files and sets headers: no templates nor markdown, nothing parses HTML. Remove it
       once a Caddy release builds with x/net 0.62
     expired_at: 2027-01-31
+  - id: CVE-2026-116591
+    purls:
+      - pkg:golang/github.com/klauspost/compress@v1.20.1
+    statement: >-
+      S-47, GHSA-fpmh-frq8-7rj8: a crafted two-block zstd frame panics klauspost/compress's zstd
+      decoder, inside the caddy binary of caddy:2.11-alpine (v2.11.9, the latest, still builds with
+      compress v1.20.1). docker/Caddyfile only compresses responses (encode zstd gzip) and serves
+      files: nothing decompresses zstd. Remove it once a Caddy release builds with compress 1.20.2
+    expired_at: 2027-01-11
