@@ -1,15 +1,10 @@
+import { useMemo } from 'react'
 import DataTable, { ColumnDef } from '@/components/shared/DataTable'
-import Button from '@/components/ui/Button'
-import Select from '@/components/ui/Select'
-import { ROLE_LABELS, ALL_ROLES } from '@/constants/roles.constant'
-import type { RoleCode } from '@/constants/roles.constant'
+import { ROLE_LABELS } from '@/constants/roles.constant'
 import type { AdminUserResponse } from '@/@types/auth'
 import StatusBadge, { ActiveBadge } from '@/components/shared/StatusBadge'
-
-const roleOptions = ALL_ROLES.map((role) => ({
-    value: role,
-    label: ROLE_LABELS[role],
-}))
+import type { UserAction } from '../hooks/useAdminUserActions'
+import UserActions from './UserActions'
 
 const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
@@ -22,6 +17,10 @@ const formatDate = (dateStr: string | null) => {
     })
 }
 
+// Un usuario inactivo se ve atenuado, menos su estado y sus acciones
+const dimmed = (user: AdminUserResponse) =>
+    user.isActive ? undefined : 'opacity-50'
+
 interface UsersTableProps {
     items: AdminUserResponse[]
     isLoading: boolean
@@ -30,16 +29,9 @@ interface UsersTableProps {
     total: number
     onPaginationChange: (idx: number) => void
     onSelectChange: (size: number) => void
-    updatingRoleId: number | null
     togglingId: number | null
-    onRoleChange: (userId: number, role: RoleCode) => void
-    onReset: (user: AdminUserResponse) => void
-    onEditName: (user: AdminUserResponse) => void
-    onBranches: (user: AdminUserResponse) => void
-    onDeactivate: (user: AdminUserResponse) => void
-    onRevokeSessions: (user: AdminUserResponse) => void
-    onResetTwoFactor: (user: AdminUserResponse) => void
-    onActivate: (userId: number) => void
+    onAction: (action: UserAction, user: AdminUserResponse) => void
+    onActivate: (user: AdminUserResponse) => void
 }
 
 const UsersTable = ({
@@ -50,152 +42,80 @@ const UsersTable = ({
     total,
     onPaginationChange,
     onSelectChange,
-    updatingRoleId,
     togglingId,
-    onRoleChange,
-    onReset,
-    onEditName,
-    onBranches,
-    onDeactivate,
-    onRevokeSessions,
-    onResetTwoFactor,
+    onAction,
     onActivate,
 }: UsersTableProps) => {
-    const columns: ColumnDef<AdminUserResponse>[] = [
-        {
-            header: 'Usuario',
-            accessorKey: 'username',
-            cell: (props) => {
-                const user = props.row.original
-                return (
-                    <div>
-                        <p className="font-semibold">
-                            {user.fullName || user.username}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {user.fullName
-                                ? `${user.username} · ${user.email}`
-                                : user.email}
-                        </p>
-                    </div>
-                )
+    // Cada `cell` es un componente: con columnas nuevas en cada render, la fila
+    // se monta otra vez y pierde su menú abierto
+    const columns = useMemo<ColumnDef<AdminUserResponse>[]>(
+        () => [
+            {
+                header: 'Usuario',
+                accessorKey: 'username',
+                cell: (props) => {
+                    const user = props.row.original
+                    return (
+                        <div className={dimmed(user)}>
+                            <p className="font-semibold">
+                                {user.fullName || user.username}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {user.fullName
+                                    ? `${user.username} · ${user.email}`
+                                    : user.email}
+                            </p>
+                        </div>
+                    )
+                },
             },
-        },
-        {
-            header: 'Rol',
-            accessorKey: 'role',
-            cell: (props) => {
-                const user = props.row.original
-                const isUpdating = updatingRoleId === user.id
-                return (
-                    <Select
-                        size="sm"
-                        className="min-w-[150px]"
-                        isDisabled={isUpdating}
-                        options={roleOptions}
-                        value={
-                            roleOptions.find((o) => o.value === user.role) ??
-                            null
-                        }
-                        onChange={(opt) => {
-                            if (opt && opt.value !== user.role) {
-                                onRoleChange(user.id, opt.value as RoleCode)
-                            }
-                        }}
+            {
+                header: 'Rol',
+                accessorKey: 'role',
+                cell: (props) => (
+                    <span className={dimmed(props.row.original)}>
+                        {ROLE_LABELS[props.row.original.role]}
+                    </span>
+                ),
+            },
+            {
+                header: 'Estado',
+                accessorKey: 'isActive',
+                cell: (props) => (
+                    <div className="flex flex-wrap gap-1">
+                        <ActiveBadge active={props.row.original.isActive} />
+                        {props.row.original.twoFactorEnabled && (
+                            <StatusBadge tone="info">Dos pasos</StatusBadge>
+                        )}
+                    </div>
+                ),
+            },
+            {
+                header: 'Último acceso',
+                accessorKey: 'lastLoginAt',
+                cell: (props) => (
+                    <div className={dimmed(props.row.original)}>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                            {formatDate(props.row.original.lastLoginAt)}
+                        </span>
+                    </div>
+                ),
+            },
+            {
+                header: 'Acciones',
+                id: 'actions',
+                cell: (props) => (
+                    <UserActions
+                        user={props.row.original}
+                        isToggling={togglingId === props.row.original.id}
+                        onAction={onAction}
+                        onActivate={onActivate}
                     />
-                )
+                ),
             },
-        },
-        {
-            header: 'Estado',
-            accessorKey: 'isActive',
-            cell: (props) => (
-                <div className="flex flex-wrap gap-1">
-                    <ActiveBadge active={props.row.original.isActive} />
-                    {props.row.original.twoFactorEnabled && (
-                        <StatusBadge tone="info">Dos pasos</StatusBadge>
-                    )}
-                </div>
-            ),
-        },
-        {
-            header: 'Último acceso',
-            accessorKey: 'lastLoginAt',
-            cell: (props) => (
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {formatDate(props.row.original.lastLoginAt)}
-                </span>
-            ),
-        },
-        {
-            header: 'Acciones',
-            id: 'actions',
-            cell: (props) => {
-                const user = props.row.original
-                const isToggling = togglingId === user.id
-                return (
-                    <div className="flex gap-1 flex-wrap">
-                        <Button
-                            size="xs"
-                            variant="plain"
-                            onClick={() => onEditName(user)}
-                        >
-                            Editar nombre
-                        </Button>
-                        <Button
-                            size="xs"
-                            variant="plain"
-                            onClick={() => onBranches(user)}
-                        >
-                            Sucursales
-                        </Button>
-                        <Button
-                            size="xs"
-                            variant="plain"
-                            onClick={() => onReset(user)}
-                        >
-                            Resetear
-                        </Button>
-                        <Button
-                            size="xs"
-                            variant="plain"
-                            onClick={() => onRevokeSessions(user)}
-                        >
-                            Cerrar sesiones
-                        </Button>
-                        {user.twoFactorEnabled && (
-                            <Button
-                                size="xs"
-                                variant="plain"
-                                onClick={() => onResetTwoFactor(user)}
-                            >
-                                Restablecer verificación
-                            </Button>
-                        )}
-                        {user.isActive ? (
-                            <Button
-                                size="xs"
-                                variant="plain"
-                                loading={isToggling}
-                                onClick={() => onDeactivate(user)}
-                            >
-                                Desactivar
-                            </Button>
-                        ) : (
-                            <Button
-                                size="xs"
-                                variant="solid"
-                                loading={isToggling}
-                                onClick={() => onActivate(user.id)}
-                            >
-                                Activar
-                            </Button>
-                        )}
-                    </div>
-                )
-            },
-        },
-    ]
+        ],
+        [togglingId, onAction, onActivate]
+    )
 
     return (
         <DataTable

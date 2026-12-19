@@ -1,3 +1,5 @@
+import type { SignOutReason } from '@/stores/useAuthStore'
+
 /**
  * Avisos de sesión entre pestañas del mismo origen.
  *
@@ -5,7 +7,8 @@
  *   token en vez de pedir su propio refresh.
  * - `tenant`: otra pestaña cambió de empresa; esta adopta el token nuevo y
  *   descarta todo lo que tenía cargado de la empresa anterior.
- * - `logout`: la sesión terminó en otra pestaña; esta también la cierra.
+ * - `logout`: la sesión terminó en otra pestaña; esta también la cierra, y
+ *   explica por qué si llega el motivo.
  *
  * Una pestaña no recibe sus propios mensajes. Sin `BroadcastChannel` (navegador
  * viejo, algunos entornos de prueba) los avisos simplemente no llegan.
@@ -13,7 +16,7 @@
 export type AuthMessage =
     | { type: 'tokens'; accessToken: string; expiresIn: number }
     | { type: 'tenant'; accessToken: string; expiresIn: number }
-    | { type: 'logout' }
+    | { type: 'logout'; reason?: SignOutReason }
 
 const CHANNEL_NAME = 'faclab-auth'
 

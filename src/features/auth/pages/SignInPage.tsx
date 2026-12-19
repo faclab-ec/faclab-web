@@ -3,7 +3,6 @@ import Button from '@/components/ui/Button'
 import { FormItem, FormContainer } from '@/components/ui/Form'
 import Alert from '@/components/ui/Alert'
 import PasswordInput from '@/components/shared/PasswordInput'
-import useTimeOutMessage from '@/utils/hooks/useTimeOutMessage'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -14,6 +13,7 @@ import {
     SIGN_OUT_REASON_PARAM,
 } from '@shared/lib/auth/session'
 import useQuery from '@/utils/hooks/useQuery'
+import { useSignOutReason } from '@/stores/useAuthStore'
 import { isApiError } from '@/utils/errors/ApiError'
 import { getErrorMessage } from '@shared/lib/getErrorMessage'
 import type {
@@ -48,10 +48,11 @@ type TenantSelectionStep = {
     tenants: TenantOption[]
 }
 
-// LOGIN_LOCKED, TWO_FACTOR_REQUIRED, los del segundo factor y NO_ACTIVE_TENANT
-// (credenciales correctas, pero ninguna empresa activa), en español
+// Los del segundo factor (con LOGIN_LOCKED y TWO_FACTOR_REQUIRED) y los de las
+// credenciales; NO_ACTIVE_TENANT: son correctas, pero ninguna empresa activa
 const SIGN_IN_ERROR_MESSAGES = {
     ...TWO_FACTOR_ERROR_MESSAGES,
+    INVALID_CREDENTIALS: 'Usuario o contraseña incorrectos.',
     NO_ACTIVE_TENANT:
         'Tu usuario no tiene acceso a ninguna empresa activa. Habla con el administrador de tu empresa.',
 }
@@ -68,12 +69,20 @@ const SignInForm = () => {
     const twoFactorSetup = useTwoFactorLoginSetup()
     const twoFactorEnroll = useTwoFactorLoginEnroll()
     const finishLogin = useFinishLogin()
-    const [message, setMessage] = useTimeOutMessage()
+    // Se queda hasta el siguiente intento
+    const [message, setMessage] = useState('')
+    const signOutReason = useSignOutReason()
     // Los tokens del login (segundo factor, selección) solo viven aquí, en memoria
     const [twoFactor, setTwoFactor] = useState<TwoFactorChallenge | null>(null)
     const [selection, setSelection] = useState<TenantSelectionStep | null>(null)
     // El login que sigue al alta del segundo factor, hasta guardar los códigos
     const enrolledLogin = useRef<CompletedLogin | null>(null)
+
+    // El store sobrevive a la redirección de ProtectedRoute; el parámetro, a
+    // recargar la página
+    const sessionEnded =
+        signOutReason === SESSION_ENDED_REASON ||
+        query.get(SIGN_OUT_REASON_PARAM) === SESSION_ENDED_REASON
 
     const {
         register,
@@ -101,6 +110,7 @@ const SignInForm = () => {
     }
 
     const onSubmit = async ({ username, password }: SignInFormValues) => {
+        setMessage('')
         try {
             proceed(await loginMutation.mutateAsync({ username, password }))
         } catch (err) {
@@ -116,6 +126,7 @@ const SignInForm = () => {
 
     const onSelectTenant = async (tenant: TenantOption) => {
         if (!selection) return
+        setMessage('')
         try {
             enter(
                 await selectTenantMutation.mutateAsync({
@@ -144,7 +155,10 @@ const SignInForm = () => {
                 step={twoFactor.step}
                 verify={async (body) =>
                     proceed(
-                        await twoFactorLogin.mutateAsync({ twoFactorToken, body })
+                        await twoFactorLogin.mutateAsync({
+                            twoFactorToken,
+                            body,
+                        })
                     )
                 }
                 setup={() => twoFactorSetup.mutateAsync(twoFactorToken)}
@@ -214,12 +228,11 @@ const SignInForm = () => {
                     <>{message}</>
                 </Alert>
             )}
-            {!message &&
-                query.get(SIGN_OUT_REASON_PARAM) === SESSION_ENDED_REASON && (
-                    <Alert showIcon className="mb-4" type="info">
-                        {SESSION_ENDED_MESSAGE}
-                    </Alert>
-                )}
+            {!message && sessionEnded && (
+                <Alert showIcon className="mb-4" type="info">
+                    {SESSION_ENDED_MESSAGE}
+                </Alert>
+            )}
             <form onSubmit={handleSubmit(onSubmit)}>
                 <FormContainer>
                     <FormItem

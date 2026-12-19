@@ -4,6 +4,7 @@ import {
     PASSWORD_MAX_MESSAGE,
     PASSWORD_MIN_LENGTH,
     PASSWORD_MIN_MESSAGE,
+    PASSWORD_SAME_MESSAGE,
 } from '@shared/lib/passwordPolicy'
 
 export const signInSchema = z.object({
@@ -27,6 +28,10 @@ export const changePasswordSchema = z
             .min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_MESSAGE)
             .max(PASSWORD_MAX_LENGTH, PASSWORD_MAX_MESSAGE),
         confirmNewPassword: z.string().min(1, 'Confirma tu nueva contraseña'),
+    })
+    .refine((data) => data.newPassword !== data.currentPassword, {
+        message: PASSWORD_SAME_MESSAGE,
+        path: ['newPassword'],
     })
     .refine((data) => data.confirmNewPassword === data.newPassword, {
         message: 'Las contraseñas no coinciden',

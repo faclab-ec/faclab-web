@@ -106,9 +106,17 @@ export function useDropdownMenuContext<E extends HTMLElement>(
         setOpen(false)
         setActiveItemIndex(null)
         requestAnimationFrame(() => {
-            previousActiveElementRef.current?.focus()
+            // Lo que se abrió desde el menú (un diálogo) ya tiene el foco
+            const active = document.activeElement
+            if (
+                !active ||
+                active === document.body ||
+                menuRef.current?.contains(active)
+            ) {
+                previousActiveElementRef.current?.focus()
+            }
         })
-    }, [])
+    }, [menuRef])
 
     return {
         open,

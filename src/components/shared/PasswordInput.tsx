@@ -4,42 +4,38 @@ import { HiOutlineEyeOff, HiOutlineEye } from 'react-icons/hi'
 import type { MouseEvent } from 'react'
 
 interface PasswordInputProps extends InputProps {
+    /** Si llega, quien lo usa decide si se ve (junto con `onVisibleChange`) */
+    visible?: boolean
     onVisibleChange?: (visible: boolean) => void
 }
 
 const PasswordInput = (props: PasswordInputProps) => {
-    const { onVisibleChange, ref, ...rest } = props
+    const { visible, onVisibleChange, ref, ...rest } = props
 
-    const [pwInputType, setPwInputType] = useState('password')
+    const [ownVisible, setOwnVisible] = useState(false)
+    const isVisible = visible ?? ownVisible
 
     const onPasswordVisibleClick = (e: MouseEvent<HTMLButtonElement>) => {
         e.preventDefault()
-        const nextValue = pwInputType === 'password' ? 'text' : 'password'
-        setPwInputType(nextValue)
-        onVisibleChange?.(nextValue === 'text')
+        setOwnVisible(!isVisible)
+        onVisibleChange?.(!isVisible)
     }
 
     return (
         <Input
             ref={ref}
             {...rest}
-            type={pwInputType}
+            type={isVisible ? 'text' : 'password'}
             suffix={
                 <button
                     type="button"
                     className="cursor-pointer text-xl"
                     aria-label={
-                        pwInputType === 'password'
-                            ? 'Mostrar contraseña'
-                            : 'Ocultar contraseña'
+                        isVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'
                     }
                     onClick={onPasswordVisibleClick}
                 >
-                    {pwInputType === 'password' ? (
-                        <HiOutlineEyeOff />
-                    ) : (
-                        <HiOutlineEye />
-                    )}
+                    {isVisible ? <HiOutlineEye /> : <HiOutlineEyeOff />}
                 </button>
             }
         />
