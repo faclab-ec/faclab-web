@@ -85,24 +85,31 @@ const CompanyConfigPage = () => {
 
     useEffect(() => {
         if (config) {
-            reset({
-                // Siempre el de la empresa: un perfil con otro RUC deja las
-                // facturas esperando (ISSUER_RUC_MISMATCH)
-                taxId: tenant?.ruc ?? config.taxId,
-                name: config.name,
-                tradeName: config.tradeName,
-                mainAddress: config.mainAddress,
-                specialTaxpayerResolution:
-                    config.specialTaxpayerResolution ?? '',
-                withholdingAgentResolution:
-                    config.withholdingAgentResolution ?? '',
-                rimpeRegime: config.rimpeRegime ?? null,
-                accountingRequired: config.accountingRequired,
-                environment: config.environment,
-                emissionType: 1,
-                signingCertId: config.signingCertId ?? null,
-                email: config.email ?? '',
-            })
+            reset(
+                {
+                    // Siempre el de la empresa: un perfil con otro RUC deja las
+                    // facturas esperando (ISSUER_RUC_MISMATCH)
+                    taxId: tenant?.ruc ?? config.taxId,
+                    name: config.name,
+                    tradeName: config.tradeName,
+                    mainAddress: config.mainAddress,
+                    specialTaxpayerResolution:
+                        config.specialTaxpayerResolution ?? '',
+                    withholdingAgentResolution:
+                        config.withholdingAgentResolution ?? '',
+                    rimpeRegime: config.rimpeRegime ?? null,
+                    accountingRequired: config.accountingRequired,
+                    environment: config.environment,
+                    emissionType: 1,
+                    signingCertId: config.signingCertId ?? null,
+                    email: config.email ?? '',
+                },
+                // Sin esto, reset() olvida los campos y React Compiler, que no
+                // vuelve a llamar a register(), los deja fuera del formulario:
+                // lo que se escribe después no se guarda (solo en la versión
+                // compilada)
+                { keepFieldsRef: true }
+            )
         }
     }, [config, tenant, reset])
 
