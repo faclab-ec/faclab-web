@@ -15,9 +15,17 @@ import type { BranchChildListParams, BranchListParams } from '../model/types'
 
 const KEY = ['organization'] as const
 
+/** `enabled: false` para un rol sin `organization:read` */
+interface ListOptions {
+    enabled?: boolean
+}
+
 // --- Branches ---
 
-export const useBranchesList = (params?: BranchListParams) =>
+export const useBranchesList = (
+    params?: BranchListParams,
+    { enabled = true }: ListOptions = {}
+) =>
     useQuery({
         queryKey: [...KEY, 'branches', params],
         queryFn: async () => {
@@ -28,6 +36,7 @@ export const useBranchesList = (params?: BranchListParams) =>
             }
         },
         placeholderData: keepPreviousData,
+        enabled,
     })
 
 export const useBranch = (id: number) =>
@@ -106,7 +115,10 @@ export const useEmissionPointMutations = (branchId: number) => {
 
 // --- POS terminals ---
 
-export const usePosTerminalsList = (params?: BranchChildListParams) =>
+export const usePosTerminalsList = (
+    params?: BranchChildListParams,
+    { enabled = true }: ListOptions = {}
+) =>
     useQuery({
         queryKey: [...KEY, 'posTerminals', params],
         queryFn: async () => {
@@ -116,6 +128,7 @@ export const usePosTerminalsList = (params?: BranchChildListParams) =>
                 pagination: response.meta.pagination,
             }
         },
+        enabled,
     })
 
 export const usePosTerminalMutations = (branchId: number) => {

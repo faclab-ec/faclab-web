@@ -17,6 +17,12 @@ import {
     type Refund,
     type RefundStatus,
 } from '@features/pos'
+import {
+    BranchFilter,
+    useBranchFilter,
+    useBranchNames,
+} from '@features/organization'
+import { useTerminalNames } from '../hooks/useTerminalNames'
 import LabeledField from '@/components/shared/LabeledField'
 import PageHeader from '@/components/shared/PageHeader'
 
@@ -35,6 +41,9 @@ const RefundsListPage = () => {
     const [statusFilter, setStatusFilter] = useState('')
     const [pageIndex, setPageIndex] = useState(1)
     const [pageSize, setPageSize] = useState(10)
+    const branch = useBranchFilter({ onChange: () => setPageIndex(1) })
+    const branchName = useBranchNames()
+    const terminalName = useTerminalNames()
 
     const {
         data,
@@ -43,6 +52,7 @@ const RefundsListPage = () => {
         refetch,
     } = useRefunds({
         status: (statusFilter as RefundStatus) || undefined,
+        branchId: branch.branchId ?? undefined,
         limit: pageSize,
         offset: (pageIndex - 1) * pageSize,
     })
@@ -56,6 +66,13 @@ const RefundsListPage = () => {
         } catch (error) {
             notifyError(error, 'Error al cancelar la devolución')
         }
+    }
+
+    // Con una sucursal elegida, la dice el filtro
+    const branchColumn: ColumnDef<Refund> = {
+        header: 'Sucursal',
+        accessorKey: 'branchId',
+        cell: (props) => branchName(props.row.original.branchId),
     }
 
     const columns: ColumnDef<Refund>[] = [
@@ -81,6 +98,12 @@ const RefundsListPage = () => {
                     #{props.row.original.originalSaleId}
                 </button>
             ),
+        },
+        ...(branch.showsAll ? [branchColumn] : []),
+        {
+            header: 'Caja',
+            accessorKey: 'terminalId',
+            cell: (props) => terminalName(props.row.original.terminalId),
         },
         {
             header: 'Fecha',
@@ -156,6 +179,7 @@ const RefundsListPage = () => {
             />
             <Card className="mb-4">
                 <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <BranchFilter {...branch} />
                     <LabeledField label="Estado">
                         <Select
                             options={statusOptions}

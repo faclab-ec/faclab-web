@@ -114,6 +114,7 @@ export interface QuoteItemUpdateInput {
 
 export interface QuoteParams {
     status?: QuoteStatus
+    branchId?: number
     customerId?: number
     number?: string
     limit?: number
