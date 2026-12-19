@@ -10,6 +10,7 @@ import {
     apiError,
     noContent,
     ok,
+    paginated,
 } from '../support/mockApi'
 import {
     REFRESH_COOKIE,
@@ -68,25 +69,35 @@ test.describe('Inicio de sesión', () => {
         })
     })
 
-    test('con credenciales inválidas muestra el error del servidor', async ({
+    test('con credenciales inválidas lo dice en español hasta el siguiente intento', async ({
         page,
         api,
     }) => {
+        mockEmptyBackend(api)
+        acceptLogin(api)
+        let attempts = 0
         api.post(`${AUTH}/login`, () =>
-            apiError(
-                400,
-                'INVALID_CREDENTIALS',
-                'Usuario o contraseña inválidos'
-            )
+            ++attempts === 1
+                ? apiError(
+                      401,
+                      'INVALID_CREDENTIALS',
+                      'invalid username or password'
+                  )
+                : ok(TOKENS)
         )
+        await page.clock.install()
 
-        await page.goto('/sign-in')
+        await page.goto('/sign-in?reason=session-ended')
         await submitCredentials(page)
 
-        await expect(page.getByRole('alert')).toContainText(
-            'Usuario o contraseña inválidos'
-        )
-        await expect(page).toHaveURL(/\/sign-in/)
+        // Antes salía en inglés y se borraba a los 3 segundos (FQA-H-25)
+        const alert = page.getByRole('alert')
+        await expect(alert).toHaveText('Usuario o contraseña incorrectos.')
+        await page.clock.runFor(10_000)
+        await expect(alert).toHaveText('Usuario o contraseña incorrectos.')
+
+        await submitCredentials(page)
+        await expect(page).toHaveURL(/\/home$/)
     })
 
     test('guarda el access token solo en memoria y recupera la sesión con la cookie', async ({
@@ -209,6 +220,29 @@ test.describe('Inicio de sesión', () => {
                 name: 'Cambia tu contraseña para continuar',
             })
         ).toBeVisible()
+    })
+
+    test('no acepta como nueva la contraseña temporal', async ({
+        page,
+        api,
+    }) => {
+        acceptLogin(api, { mustChangePassword: true })
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+
+        await page.getByLabel('Contraseña actual').fill('Granos-de-Cafe-2026')
+        await page
+            .getByLabel('Nueva contraseña', { exact: true })
+            .fill('Granos-de-Cafe-2026')
+        await page
+            .getByLabel('Confirmar nueva contraseña')
+            .fill('Granos-de-Cafe-2026')
+        await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
+
+        await expect(
+            page.getByText('debe ser distinta de la actual')
+        ).toBeVisible()
+        expect(api.callsTo('POST', `${AUTH}/change-password`)).toHaveLength(0)
     })
 
     test('tras el cambio obligatorio avisa y entra sin recargar', async ({
@@ -391,14 +425,45 @@ test.describe('Verificación en dos pasos', () => {
         await page.getByLabel('Código de 6 dígitos').fill('123456')
         await page.getByRole('button', { name: 'Verificar' }).click()
 
-        await expect(
-            page.getByText('La verificación venció')
-        ).toBeVisible()
+        await expect(page.getByText('La verificación venció')).toBeVisible()
         await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible()
     })
 })
 
 test.describe('Rutas protegidas', () => {
+    // Al quedar sin sesión, la redirección de la ruta protegida le ganaba a la
+    // que lleva el motivo (FQA-H-29)
+    test('una sesión cerrada por el servidor se explica a quien entró con el formulario', async ({
+        page,
+        api,
+    }) => {
+        mockEmptyBackend(api)
+        acceptLogin(api)
+        await page.goto('/sign-in')
+        await submitCredentials(page)
+        await expect(page).toHaveURL(/\/home$/)
+
+        api.get(`${ADMIN}/price-lists`, () =>
+            apiError(401, 'SESSION_ENDED', 'the session ended; log in again')
+        )
+        await page.getByText('Listas de precios', { exact: true }).click()
+
+        await expect(page).toHaveURL(/\/sign-in/)
+        const notice = page.getByText('Tu sesión terminó')
+        await expect(notice).toBeVisible()
+
+        // Al volver a entrar y salir por su cuenta, ya no aparece
+        api.get(`${ADMIN}/price-lists`, ({ query }) => paginated([], query))
+        api.post(`${AUTH}/logout`, () => noContent())
+        await submitCredentials(page)
+        await page.getByRole('button', { name: 'Menú de usuario' }).click()
+        await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click()
+        await expect(
+            page.getByRole('heading', { name: 'Bienvenido' })
+        ).toBeVisible()
+        await expect(notice).toHaveCount(0)
+    })
+
     test('sin sesión redirige al inicio de sesión y vuelve a la ruta pedida', async ({
         page,
         api,

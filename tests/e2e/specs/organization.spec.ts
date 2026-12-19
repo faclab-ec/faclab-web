@@ -1,9 +1,8 @@
 import { test, expect } from '../support/test'
 import { mockEmptyBackend } from '../fixtures/backend'
-import { buildBranch, mockOrganization } from '../fixtures/organization'
-import { ADMIN, apiError, ok, paginated } from '../support/mockApi'
+import { mockOrganization } from '../fixtures/organization'
+import { ADMIN, apiError } from '../support/mockApi'
 import { ROLE } from '@/constants/roles.constant'
-import type { AdminUserResponse } from '@/@types/auth'
 
 test.describe('Sucursales', () => {
     test('crea una sucursal con su punto de emisión y su caja', async ({
@@ -138,102 +137,5 @@ test.describe('Sucursales', () => {
         await expect(
             page.getByRole('button', { name: 'Editar Matriz' })
         ).toHaveCount(0)
-    })
-})
-
-test.describe('Accesos por sucursal', () => {
-    const cashier: AdminUserResponse = {
-        id: 2,
-        username: 'caja1',
-        email: 'caja1@eltornillo.ec',
-        fullName: 'Ana Cajera',
-        role: ROLE.CASHIER,
-        isActive: true,
-        mustChangePassword: false,
-        twoFactorEnabled: false,
-        lastLoginAt: null,
-        createdAt: '2026-01-10T10:00:00.000Z',
-    }
-
-    test('limita a un usuario a una sucursal', async ({
-        page,
-        api,
-        signIn,
-    }) => {
-        mockEmptyBackend(api)
-        await signIn()
-        mockOrganization(api, {
-            branches: [
-                buildBranch(),
-                buildBranch({
-                    id: 2,
-                    establishmentCode: '002',
-                    name: 'Norte',
-                    isMain: false,
-                }),
-            ],
-        })
-        api.get(`${ADMIN}/users`, ({ query }) => paginated([cashier], query))
-        api.get(`${ADMIN}/users/:id/branches`, ({ params }) =>
-            ok({ userId: Number(params.id), branchIds: [] })
-        )
-        api.put(`${ADMIN}/users/:id/branches`, ({ params, body }) =>
-            ok({ userId: Number(params.id), ...(body as object) })
-        )
-
-        await page.goto('/settings/users')
-        await page.getByRole('button', { name: 'Sucursales' }).click()
-        const dialog = page.getByRole('dialog', {
-            name: 'Sucursales de Ana Cajera',
-        })
-        const all = dialog.getByRole('switch', { name: /Todas las sucursales/ })
-        await expect(all).toBeChecked()
-
-        await dialog.getByText('Todas las sucursales').click()
-        await expect(all).not.toBeChecked()
-        // Sin ninguna elegida no se guarda
-        await dialog.getByRole('button', { name: 'Guardar' }).click()
-        await expect(dialog.getByRole('alert')).toHaveText(
-            'Elige al menos una sucursal'
-        )
-
-        await dialog.getByRole('checkbox', { name: '002 · Norte' }).check()
-        await dialog.getByRole('button', { name: 'Guardar' }).click()
-
-        await expect(dialog).toBeHidden()
-        const [update] = api.callsTo('PUT', `${ADMIN}/users/2/branches`)
-        expect(update.body).toEqual({ branchIds: [2] })
-    })
-
-    // S9.5: quien perdió el teléfono y sus códigos de recuperación
-    test('restablece la verificación en dos pasos de un usuario', async ({
-        page,
-        api,
-        signIn,
-    }) => {
-        mockEmptyBackend(api)
-        await signIn()
-        let user: AdminUserResponse = { ...cashier, twoFactorEnabled: true }
-        api.get(`${ADMIN}/users`, ({ query }) => paginated([user], query))
-        api.post(`${ADMIN}/users/:id/reset-two-factor`, () => {
-            user = { ...user, twoFactorEnabled: false }
-            return ok(user)
-        })
-
-        await page.goto('/settings/users')
-        await expect(page.getByText('Dos pasos')).toBeVisible()
-        await page
-            .getByRole('button', { name: 'Restablecer verificación' })
-            .click()
-        await page
-            .getByRole('dialog')
-            .getByRole('button', { name: 'Restablecer' })
-            .click()
-
-        await expect(page.getByText('Verificación restablecida')).toBeVisible()
-        await expect(page.getByText('Dos pasos')).toHaveCount(0)
-        expect(
-            api.callsTo('POST', `${ADMIN}/users/2/reset-two-factor`)
-        ).toHaveLength(1)
     })
 })

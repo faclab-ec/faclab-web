@@ -1,6 +1,6 @@
 import appConfig from '@/configs/app.config'
 import type { RefreshResponse } from '@/@types/auth'
-import { useAuthStore } from '@/stores/useAuthStore'
+import { useAuthStore, type SignOutReason } from '@/stores/useAuthStore'
 import { queryClient } from '@shared/lib/react-query'
 import { authChannel } from './authChannel'
 import { navigateTo } from './navigationRef'
@@ -27,17 +27,21 @@ export const refreshSession = async (): Promise<RefreshResponse> => {
 export const SIGN_OUT_REASON_PARAM = 'reason'
 /** La sesión terminó en el servidor: logout en otro equipo, cambio de rol,
  * baja o vida máxima cumplida (S9.4) */
-export const SESSION_ENDED_REASON = 'session-ended'
+export const SESSION_ENDED_REASON: SignOutReason = 'session-ended'
 
 /**
  * Cierra la sesión localmente y en las otras pestañas: limpia el store,
  * descarta la caché de React Query y manda al login. Con `reason`, el login
- * explica por qué.
+ * explica por qué: lo lee del store, porque al quedar sin sesión
+ * `ProtectedRoute` también manda al login y puede ganarle a esta URL. Sin
+ * `reason` conserva el que haya: varias peticiones fallan a la vez y la última
+ * no siempre sabe el motivo.
  */
-export const forceSignOut = (reason?: typeof SESSION_ENDED_REASON): void => {
+export const forceSignOut = (reason?: SignOutReason): void => {
+    if (reason) useAuthStore.getState().setSignOutReason(reason)
     useAuthStore.getState().clear()
     queryClient.clear()
-    authChannel.post({ type: 'logout' })
+    authChannel.post({ type: 'logout', reason })
     const path = appConfig.unAuthenticatedEntryPath
     navigateTo(reason ? `${path}?${SIGN_OUT_REASON_PARAM}=${reason}` : path, {
         replace: true,

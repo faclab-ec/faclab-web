@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import type { Session } from '@/@types/auth'
 import { useAuthStore } from '../useAuthStore'
 
 const tokensInStorage = () =>
@@ -41,5 +42,16 @@ describe('useAuthStore', () => {
 
         expect(useAuthStore.getState().accessToken).toBeNull()
         expect(localStorage.getItem('fc.hasSession')).toBeNull()
+    })
+
+    it('keeps why the session ended until another one opens', () => {
+        const store = useAuthStore.getState()
+        store.setSignOutReason('session-ended')
+
+        store.clear()
+        expect(useAuthStore.getState().signOutReason).toBe('session-ended')
+
+        store.signIn({ accessToken: 'x', expiresIn: 900 }, {} as Session)
+        expect(useAuthStore.getState().signOutReason).toBeNull()
     })
 })

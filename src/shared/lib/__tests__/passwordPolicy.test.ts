@@ -15,6 +15,7 @@ describe('weakPasswordMessage', () => {
         ['too_short', 'al menos 12 caracteres'],
         ['common', 'demasiado común'],
         ['context', 'el nombre o el RUC de la empresa'],
+        ['same_as_current', 'distinta de la actual'],
     ])('explica en español el motivo %s', (reason, text) => {
         expect(weakPasswordMessage(weak(reason))).toContain(text)
     })

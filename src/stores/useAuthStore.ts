@@ -10,6 +10,9 @@ type SetTokensPayload = {
     expiresIn: number
 }
 
+/** Por qué se cerró la sesión, cuando no la cerró el usuario */
+export type SignOutReason = 'session-ended'
+
 /**
  * El access token solo vive en memoria: se pierde al recargar y se recupera
  * con la cookie de refresh (ver `useRestoreSession`). El refresh token nunca
@@ -19,6 +22,11 @@ interface AuthState {
     accessToken: string | null
     accessExpiresAt: number | null
     session: Session | null
+    /**
+     * Lo lee la página de ingreso. `clear` no lo borra: se guarda al cerrar la
+     * sesión y se borra al abrir otra.
+     */
+    signOutReason: SignOutReason | null
 
     setTokens: (payload: SetTokensPayload) => void
     setSession: (session: Session | null) => void
@@ -28,6 +36,7 @@ interface AuthState {
      * de la anterior.
      */
     signIn: (payload: SetTokensPayload, session: Session) => void
+    setSignOutReason: (reason: SignOutReason) => void
     clear: () => void
 }
 
@@ -35,6 +44,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     accessToken: null,
     accessExpiresAt: null,
     session: null,
+    signOutReason: null,
 
     setTokens: ({ accessToken, expiresIn }) => {
         sessionHint.mark()
@@ -44,7 +54,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         })
     },
 
-    setSession: (session) => set({ session }),
+    setSession: (session) =>
+        set(session ? { session, signOutReason: null } : { session }),
 
     signIn: ({ accessToken, expiresIn }, session) => {
         sessionHint.mark()
@@ -52,8 +63,11 @@ export const useAuthStore = create<AuthState>((set) => ({
             accessToken,
             accessExpiresAt: Date.now() + expiresIn * 1000,
             session,
+            signOutReason: null,
         })
     },
+
+    setSignOutReason: (signOutReason) => set({ signOutReason }),
 
     clear: () => {
         sessionHint.clear()
@@ -70,6 +84,9 @@ export const useAccessToken = (): string | null =>
     useAuthStore((s) => s.accessToken)
 
 export const useSession = (): Session | null => useAuthStore((s) => s.session)
+
+export const useSignOutReason = (): SignOutReason | null =>
+    useAuthStore((s) => s.signOutReason)
 
 export const useIsAuthenticated = (): boolean =>
     useAuthStore((s) => !!s.accessToken && !!s.session)

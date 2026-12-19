@@ -132,7 +132,7 @@ const DropdownItem = (props: DropdownItemProps) => {
         onMouseOver?: () => void
         onMouseOut?: () => void
     } = {
-        onClick: chainedFunction(handleClick, onClick),
+        onClick: disabled ? undefined : chainedFunction(handleClick, onClick),
         // Mismo efecto que el clic: los ítems no son botones nativos
         onKeyDown: (e) => {
             if (e.key === 'Enter' || e.key === ' ') {

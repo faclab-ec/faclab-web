@@ -1,5 +1,6 @@
 import { useRef, useCallback } from 'react'
 import DropdownMenu from './DropdownMenu'
+import DropdownPortal from './DropdownPortal'
 import DropdownToggle from './DropdownToggle'
 import useUniqueId from '../hooks/useUniqueId'
 import DropdownContext from './context/dropdownContext'
@@ -22,6 +23,8 @@ export interface DropdownProps extends CommonProps, DropdownToggleSharedProps {
     menuStyle?: CSSProperties
     disabled?: boolean
     activeKey?: string
+    /** Muestra el menú fuera de su contenedor, que si no lo recorta (tablas) */
+    portal?: boolean
     ref?: Ref<HTMLDivElement>
     trigger?: 'click' | 'hover' | 'context'
     onClick?: (event: SyntheticEvent) => void
@@ -50,6 +53,7 @@ const Dropdown = (props: DropdownProps) => {
         renderTitle,
         placement = BOTTOM_START,
         activeKey,
+        portal = false,
         ref,
         toggleClassName,
         trigger = 'click',
@@ -131,6 +135,9 @@ const Dropdown = (props: DropdownProps) => {
     }, [disabled, handleToggle])
 
     const handleSelect = (eventKey: string, event: SyntheticEvent) => {
+        // El ítem desaparece con el menú: lo que abra (un diálogo) devuelve el
+        // foco al disparador, que sigue ahí
+        triggerTarget.current?.focus()
         onSelect?.(eventKey, event)
         handleToggle(false)
     }
@@ -201,7 +208,7 @@ const Dropdown = (props: DropdownProps) => {
         <DropdownMenu
             ref={overlayTarget}
             className={menuClass}
-            style={menuStyle}
+            style={portal ? { ...menuStyle, position: 'static' } : menuStyle}
             activeKey={activeKey}
             hidden={!open}
             placement={placement}
@@ -222,7 +229,16 @@ const Dropdown = (props: DropdownProps) => {
             >
                 {toggleElement}
                 <DropdownMenuContext.Provider value={menuControl}>
-                    {menuElement}
+                    {!portal && menuElement}
+                    {portal && open && (
+                        <DropdownPortal
+                            anchor={triggerTarget}
+                            placement={placement}
+                            onClose={() => handleToggle(false)}
+                        >
+                            {menuElement}
+                        </DropdownPortal>
+                    )}
                 </DropdownMenuContext.Provider>
             </div>
         </DropdownContext.Provider>
