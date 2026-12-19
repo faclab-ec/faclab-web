@@ -16,12 +16,18 @@ ARG SERVICE_VERSION=
 RUN npm run build
 
 
-# El binario oficial trae cap_net_bind_service, y con cap_drop: ALL no se puede
-# ejecutar. Escuchamos en 8080, así que se la quitamos aquí: cambiarlo en la
-# imagen final duplicaría el binario en otra capa
-FROM caddy:2.11-alpine AS caddy
+# Caddy compilado con su builder oficial, como faclab-caddy en faclab-infra: el
+# binario de caddy:2.11-alpine (2.11.9, la última) trae Go 1.27.3, x/net 0.60 y
+# compress 1.20.1, con avisos altos que ya tienen arreglo, y el escaneo de la
+# imagen falla (S9.3). Al subir de versión, quitar cada reemplazo que el go.mod
+# de Caddy ya traiga.
+# XCADDY_SETCAP=0: con cap_net_bind_service y cap_drop: ALL no se puede ejecutar,
+# y escuchamos en 8080
+FROM caddy:2.11.9-builder-alpine AS caddy
 
-RUN setcap -r /usr/bin/caddy
+RUN XCADDY_SETCAP=0 xcaddy build v2.11.9 --output /usr/bin/caddy \
+    --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
+    --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3
 
 
 # Mismo Alpine que caddy:2.11-alpine; mailcap da los tipos MIME a file_server.
