@@ -11,6 +11,7 @@ import LabeledField from '@/components/shared/LabeledField'
 import ListSearchInput from '@shared/ui/ListSearchInput'
 import { useDebouncedValue } from '@shared/hooks/useDebouncedValue'
 import { CustomerSelect } from '@features/customers'
+import { BranchFilter, useBranchFilter } from '@features/organization'
 import { PERMISSION } from '@/constants/permissions.constant'
 import { useActiveBranch, useCan } from '@/stores'
 import { formatCurrency } from '@shared/lib/format'
@@ -47,12 +48,14 @@ const QuotesListPage = () => {
     const [number, setNumber] = useState('')
     const [pageIndex, setPageIndex] = useState(1)
     const [pageSize, setPageSize] = useState(10)
+    const branchFilter = useBranchFilter({ onChange: () => setPageIndex(1) })
     const numberTerm = useDebouncedValue(number.trim())
     const today = localDay()
 
     const { data, isLoading, error, refetch } = useQuotes({
         status: (status || undefined) as QuoteStatus | undefined,
         customerId: customerId ?? undefined,
+        branchId: branchFilter.branchId ?? undefined,
         number: numberTerm || undefined,
         limit: pageSize,
         offset: (pageIndex - 1) * pageSize,
@@ -81,6 +84,16 @@ const QuotesListPage = () => {
         }
     }
 
+    // Con una sucursal elegida, la dice el filtro
+    const branchColumn: ColumnDef<QuoteSummary> = {
+        header: 'Sucursal',
+        accessorKey: 'branchName',
+        cell: (props) => {
+            const { establishmentCode, branchName } = props.row.original
+            return [establishmentCode, branchName].filter(Boolean).join(' · ')
+        },
+    }
+
     const columns: ColumnDef<QuoteSummary>[] = [
         {
             header: 'Número',
@@ -89,6 +102,7 @@ const QuotesListPage = () => {
                 <span className="font-medium">{props.row.original.number}</span>
             ),
         },
+        ...(branchFilter.showsAll ? [branchColumn] : []),
         {
             header: 'Cliente',
             accessorKey: 'customerName',
@@ -157,7 +171,8 @@ const QuotesListPage = () => {
                 }
             />
             <Card className="mb-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <BranchFilter {...branchFilter} />
                     <LabeledField label="Estado">
                         <Select
                             options={statusOptions}

@@ -6,6 +6,11 @@ import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/shared/StatusBadge'
 import Select from '@/components/ui/Select'
 import { CustomerSelect } from '@features/customers'
+import {
+    BranchFilter,
+    useBranchFilter,
+    useBranchNames,
+} from '@features/organization'
 import { formatCurrency } from '@shared/lib/format'
 import { useSalesList } from '../hooks/useSales'
 import {
@@ -55,6 +60,12 @@ const SalesListPage = () => {
     const [pageIndex, setPageIndex] = useState(1)
     const [pageSize, setPageSize] = useState(10)
     const offset = (pageIndex - 1) * pageSize
+    // ?branch=all: el enlace trae una cifra de toda la empresa
+    const branch = useBranchFilter({
+        onChange: () => setPageIndex(1),
+        startWithAll: searchParams.get('branch') === 'all',
+    })
+    const branchName = useBranchNames()
 
     const queryParams: SaleQueryParams = {
         status: statusFilter ? (statusFilter as SaleStatus) : undefined,
@@ -62,6 +73,7 @@ const SalesListPage = () => {
             ? (invoiceFilter as SaleInvoiceStatus)
             : undefined,
         customerId: customerFilter ?? undefined,
+        branchId: branch.branchId ?? undefined,
         limit: pageSize,
         offset,
     }
@@ -79,7 +91,14 @@ const SalesListPage = () => {
         setStatusFilter('')
         setInvoiceFilter('')
         setCustomerFilter(null)
-        setPageIndex(1)
+        branch.reset()
+    }
+
+    // Con una sucursal elegida, la dice el filtro
+    const branchColumn: ColumnDef<Sale> = {
+        header: 'Sucursal',
+        accessorKey: 'branchId',
+        cell: (props) => branchName(props.row.original.branchId),
     }
 
     const columns: ColumnDef<Sale>[] = [
@@ -92,6 +111,7 @@ const SalesListPage = () => {
                 </span>
             ),
         },
+        ...(branch.showsAll ? [branchColumn] : []),
         {
             header: 'Cliente',
             accessorKey: 'customerName',
@@ -191,7 +211,8 @@ const SalesListPage = () => {
                 description="Consulta el historial de ventas"
             />
             <Card className="mb-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
+                    <BranchFilter {...branch} />
                     <LabeledField label="Estado">
                         <Select
                             placeholder="Filtrar por estado"

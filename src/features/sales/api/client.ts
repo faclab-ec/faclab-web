@@ -27,6 +27,8 @@ export async function getSales(params?: SaleQueryParams) {
     const queryParams = new URLSearchParams()
     if (params?.customerId !== undefined)
         queryParams.append('customerId', params.customerId.toString())
+    if (params?.branchId !== undefined)
+        queryParams.append('branchId', params.branchId.toString())
     if (params?.status) queryParams.append('status', params.status)
     if (params?.invoiceStatus)
         queryParams.append('invoiceStatus', params.invoiceStatus)

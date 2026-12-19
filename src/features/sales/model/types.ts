@@ -143,6 +143,7 @@ export interface Payment {
 
 export interface SaleQueryParams {
     customerId?: number
+    branchId?: number
     status?: SaleStatus
     invoiceStatus?: SaleInvoiceStatus
     limit?: number

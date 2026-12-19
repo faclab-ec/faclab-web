@@ -104,7 +104,10 @@ const InvoicingSummaryCard = ({
                         <SummaryFigure
                             label="Ventas sin factura autorizada"
                             value={uninvoicedSales}
-                            onClick={() => navigate('/sales?status=CONFIRMED')}
+                            // La cifra es de toda la empresa
+                            onClick={() =>
+                                navigate('/sales?status=CONFIRMED&branch=all')
+                            }
                         />
                     )}
                 </div>
