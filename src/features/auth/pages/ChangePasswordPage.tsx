@@ -2,10 +2,11 @@ import Button from '@/components/ui/Button'
 import { FormItem, FormContainer } from '@/components/ui/Form'
 import Alert from '@/components/ui/Alert'
 import PasswordInput from '@/components/shared/PasswordInput'
-import useTimeOutMessage from '@/utils/hooks/useTimeOutMessage'
 import { useSession } from '@/stores/useAuthStore'
 import { isApiError } from '@/utils/errors/ApiError'
 import { PASSWORD_HINT, weakPasswordMessage } from '@shared/lib/passwordPolicy'
+import { getErrorMessage } from '@shared/lib/getErrorMessage'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
@@ -14,6 +15,7 @@ import {
     changePasswordSchema,
     type ChangePasswordFormValues,
 } from '../model/schemas'
+import { TWO_FACTOR_ERROR_MESSAGES } from '../model/twoFactor'
 import { useChangePassword, useLogout } from '../hooks/useAuth'
 import { entryPathFor } from '../lib/entryPath'
 
@@ -22,7 +24,7 @@ const ChangePasswordPage = () => {
     const session = useSession()
     const mandatory = session?.mustChangePassword ?? false
 
-    const [errorMessage, setErrorMessage] = useTimeOutMessage()
+    const [errorMessage, setErrorMessage] = useState('')
     const changePasswordMutation = useChangePassword()
     const logoutMutation = useLogout()
 
@@ -41,6 +43,7 @@ const ChangePasswordPage = () => {
     })
 
     const onSubmit = async (values: ChangePasswordFormValues) => {
+        setErrorMessage('')
         try {
             const renewed = await changePasswordMutation.mutateAsync({
                 currentPassword: values.currentPassword,
@@ -58,11 +61,11 @@ const ChangePasswordPage = () => {
                 setError('newPassword', { message: weak })
             } else {
                 setErrorMessage(
-                    isApiError(err)
-                        ? err.message
-                        : err instanceof Error
-                        ? err.message
-                        : 'Error al cambiar la contraseña'
+                    getErrorMessage(
+                        err,
+                        'Error al cambiar la contraseña',
+                        TWO_FACTOR_ERROR_MESSAGES
+                    )
                 )
             }
         }

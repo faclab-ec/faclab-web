@@ -237,6 +237,7 @@ describe('httpClient', () => {
             '/sign-in?reason=session-ended',
             { replace: true }
         )
+        expect(useAuthStore.getState().signOutReason).toBe('session-ended')
     })
 
     it('AUTHENTICATION_REQUIRED (401 sin token) cierra la sesión', async () => {

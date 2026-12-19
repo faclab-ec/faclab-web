@@ -11,10 +11,14 @@ import type { AdminUserResponse } from '@/@types/auth'
 import { HiPlus } from 'react-icons/hi'
 import useCrudOperations from '@shared/hooks/useCrudOperations'
 import { useAdminUsers } from '../hooks/useAdminUsers'
-import { useAdminUserActions } from '../hooks/useAdminUserActions'
+import {
+    useAdminUserActions,
+    type UserAction,
+} from '../hooks/useAdminUserActions'
 import CreateUserModal from '../components/CreateUserModal'
 import ResetPasswordModal from '../components/ResetPasswordModal'
 import EditNameModal from '../components/EditNameModal'
+import ChangeRoleModal from '../components/ChangeRoleModal'
 import BranchAccessModal from '../components/BranchAccessModal'
 import UsersTable from '../components/UsersTable'
 
@@ -49,6 +53,10 @@ const UsersPage = () => {
     const total = usersData?.pagination.total ?? 0
 
     const actions = useAdminUserActions()
+    const { dialog, closeDialog } = actions
+    const user = dialog?.user
+    const isOpen = (action: UserAction) =>
+        !!dialog?.open && dialog.action === action
 
     return (
         <>
@@ -106,103 +114,91 @@ const UsersPage = () => {
                     pageIndex={crud.pageIndex}
                     pageSize={crud.pageSize}
                     total={total}
-                    updatingRoleId={actions.updatingRoleId}
                     togglingId={actions.togglingId}
                     onPaginationChange={(idx) =>
                         crud.onPaginationChange(idx, crud.pageSize)
                     }
                     onSelectChange={(size) => crud.onPaginationChange(1, size)}
-                    onRoleChange={actions.handleRoleChange}
-                    onReset={actions.openReset}
-                    onEditName={actions.openEditName}
-                    onBranches={actions.openBranches}
-                    onDeactivate={actions.openDeactivate}
-                    onRevokeSessions={actions.openRevokeSessions}
-                    onResetTwoFactor={actions.openResetTwoFactor}
+                    onAction={actions.openDialog}
                     onActivate={actions.handleActivate}
                 />
             </Card>
 
             <CreateUserModal open={crud.isCreateOpen} onClose={crud.closeAll} />
 
-            {actions.nameDialog.user && (
-                <EditNameModal
-                    open={actions.nameDialog.open}
-                    user={actions.nameDialog.user}
-                    onClose={actions.closeEditName}
-                />
+            {/* Los formularios se montan al abrir, con los datos de ahora */}
+            {user && isOpen('name') && (
+                <EditNameModal open user={user} onClose={closeDialog} />
             )}
 
-            {actions.branchesDialog.user && (
-                <BranchAccessModal
-                    open={actions.branchesDialog.open}
-                    user={actions.branchesDialog.user}
-                    onClose={actions.closeBranches}
-                />
+            {user && isOpen('role') && (
+                <ChangeRoleModal open user={user} onClose={closeDialog} />
             )}
 
-            {actions.resetDialog.open && (
-                <ResetPasswordModal
-                    open={actions.resetDialog.open}
-                    user={actions.resetDialog.user}
-                    defaultPassword={actions.resetDialog.defaultPassword}
-                    onClose={actions.closeReset}
-                />
+            {user && isOpen('branches') && (
+                <BranchAccessModal open user={user} onClose={closeDialog} />
+            )}
+
+            {user && isOpen('password') && (
+                <ResetPasswordModal open user={user} onClose={closeDialog} />
             )}
 
             <ConfirmDialog
-                isOpen={actions.deactivateDialog.open}
+                isOpen={isOpen('deactivate')}
                 type="danger"
                 title="Desactivar usuario"
                 confirmText="Desactivar"
                 cancelText="Cancelar"
                 confirmButtonColor="red-600"
-                onClose={actions.closeDeactivate}
-                onCancel={actions.closeDeactivate}
-                onConfirm={actions.handleDeactivateConfirm}
+                onClose={closeDialog}
+                onCancel={closeDialog}
+                onConfirm={() => user && actions.handleDeactivate(user)}
             >
                 <p>
-                    ¿Desactivar a{' '}
-                    <strong>{actions.deactivateDialog.username}</strong>? Sus
+                    ¿Desactivar a <strong>{user?.username}</strong>? Sus
                     sesiones en esta empresa se cierran de inmediato.
                 </p>
             </ConfirmDialog>
 
             <ConfirmDialog
-                isOpen={actions.revokeDialog.open}
+                isOpen={isOpen('sessions')}
                 type="warning"
                 title="Cerrar sesiones"
                 confirmText="Cerrar sesiones"
                 cancelText="Cancelar"
-                onClose={actions.closeRevokeSessions}
-                onCancel={actions.closeRevokeSessions}
-                onConfirm={actions.handleRevokeSessionsConfirm}
+                onClose={closeDialog}
+                onCancel={closeDialog}
+                onConfirm={() => user && actions.handleRevokeSessions(user)}
             >
                 <p>
                     ¿Cerrar todas las sesiones de{' '}
-                    <strong>{actions.revokeDialog.username}</strong> en esta
-                    empresa? Tendrá que iniciar sesión de nuevo en cada equipo.
-                    Úsalo si perdió un equipo o su contraseña quedó expuesta.
+                    <strong>{user?.username}</strong> en esta empresa? Tendrá
+                    que iniciar sesión de nuevo en cada equipo. Úsalo si perdió
+                    un equipo o su contraseña quedó expuesta.
                 </p>
             </ConfirmDialog>
 
             <ConfirmDialog
-                isOpen={actions.twoFactorDialog.open}
+                isOpen={isOpen('two-factor')}
                 type="warning"
-                title="Restablecer la verificación en dos pasos"
+                title="Restablecer verificación en dos pasos"
                 confirmText="Restablecer"
                 cancelText="Cancelar"
-                onClose={actions.closeResetTwoFactor}
-                onCancel={actions.closeResetTwoFactor}
-                onConfirm={actions.handleResetTwoFactorConfirm}
+                onClose={closeDialog}
+                onCancel={closeDialog}
+                onConfirm={() => user && actions.handleResetTwoFactor(user)}
             >
                 <p>
                     ¿Restablecer la verificación de{' '}
-                    <strong>{actions.twoFactorDialog.username}</strong>? Sus
-                    sesiones se cierran y en su próximo ingreso la configura con
-                    un teléfono nuevo. Hazlo solo si perdió el teléfono y sus
-                    códigos de recuperación, y después de confirmar su identidad
-                    (en persona o por un canal que ya conoces).
+                    <strong>{user?.username}</strong>? Sus sesiones se cierran y
+                    podrá entrar solo con su contraseña. Si su rol exige la
+                    verificación, la configura al ingresar; si no, pídele que la
+                    active de nuevo en Seguridad y sesiones.
+                </p>
+                <p className="mt-2">
+                    Hazlo solo si perdió el teléfono y sus códigos de
+                    recuperación, y después de confirmar su identidad (en
+                    persona o por un canal que ya conoces).
                 </p>
             </ConfirmDialog>
         </>

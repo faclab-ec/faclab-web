@@ -10,6 +10,8 @@ export const PASSWORD_MAX_LENGTH = 128
 
 export const PASSWORD_MIN_MESSAGE = `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`
 export const PASSWORD_MAX_MESSAGE = `La contraseña no puede pasar de ${PASSWORD_MAX_LENGTH} caracteres`
+export const PASSWORD_SAME_MESSAGE =
+    'La contraseña nueva debe ser distinta de la actual'
 export const PASSWORD_HINT = `Mínimo ${PASSWORD_MIN_LENGTH} caracteres; sin el nombre de la empresa, su RUC ni tu usuario`
 
 const WEAK_PASSWORD_MESSAGES: Record<string, string> = {
@@ -18,9 +20,11 @@ const WEAK_PASSWORD_MESSAGES: Record<string, string> = {
     common: 'Esa contraseña es demasiado común o apareció en filtraciones de datos. Elige otra.',
     context:
         'La contraseña no puede contener «Faclab», el nombre o el RUC de la empresa, ni el usuario, el correo o el nombre de la persona.',
+    same_as_current: `${PASSWORD_SAME_MESSAGE}.`,
 }
 
-const WEAK_PASSWORD_FALLBACK = 'La contraseña no cumple la política. Elige otra.'
+const WEAK_PASSWORD_FALLBACK =
+    'La contraseña no cumple la política. Elige otra.'
 
 /**
  * El texto de un error del backend sobre la contraseña nueva; null si el

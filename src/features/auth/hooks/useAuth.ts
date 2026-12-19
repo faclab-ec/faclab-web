@@ -152,6 +152,9 @@ export function useAuthChannelSync(): void {
                 }
                 if (!useAuthStore.getState().accessToken) return
                 refreshScheduler.stop()
+                if (message.reason) {
+                    useAuthStore.getState().setSignOutReason(message.reason)
+                }
                 useAuthStore.getState().clear()
                 queryClient.clear()
                 navigateTo(appConfig.unAuthenticatedEntryPath, {
@@ -217,7 +220,10 @@ export function useTwoFactorLogin() {
         { twoFactorToken: string; body: TwoFactorCode }
     >({
         mutationFn: async ({ twoFactorToken, body }) =>
-            completeLogin(qc, (await apiLoginTwoFactor(twoFactorToken, body)).data),
+            completeLogin(
+                qc,
+                (await apiLoginTwoFactor(twoFactorToken, body)).data
+            ),
     })
 }
 

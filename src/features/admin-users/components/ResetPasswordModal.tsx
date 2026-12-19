@@ -17,17 +17,16 @@ import { useResetUserPassword } from '../hooks/useAdminUsers'
 interface ResetPasswordModalProps {
     open: boolean
     onClose: () => void
-    user: AdminUserResponse | null
-    defaultPassword: string
+    user: AdminUserResponse
 }
 
 const ResetPasswordModal = ({
     open,
     user,
     onClose,
-    defaultPassword,
 }: ResetPasswordModalProps) => {
     const [done, setDone] = useState(false)
+    const [defaultPassword] = useState(() => generatePassword())
     const resetPassword = useResetUserPassword()
 
     const {
@@ -57,7 +56,6 @@ const ResetPasswordModal = ({
     }
 
     const onSubmit = async (values: ResetPasswordFormValues) => {
-        if (!user) return
         try {
             await resetPassword.mutateAsync({
                 id: user.id,
@@ -69,7 +67,7 @@ const ResetPasswordModal = ({
             if (weak) {
                 setError('password', { message: weak })
             } else {
-                notifyError(err, 'Error al resetear la contraseña')
+                notifyError(err, 'Error al restablecer la contraseña')
             }
         }
     }
@@ -83,11 +81,11 @@ const ResetPasswordModal = ({
             onClose={handleClose}
             onRequestClose={handleClose}
         >
-            <h5 className="mb-1">Resetear contraseña</h5>
+            <h5 className="mb-1">Restablecer contraseña</h5>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                 Usuario:{' '}
                 <span className="font-semibold text-gray-700 dark:text-gray-200">
-                    {user?.username}
+                    {user.username}
                 </span>
             </p>
 
@@ -134,7 +132,7 @@ const ResetPasswordModal = ({
                             loading={resetPassword.isPending}
                             type="submit"
                         >
-                            Resetear
+                            Restablecer
                         </Button>
                     </div>
                 </form>
