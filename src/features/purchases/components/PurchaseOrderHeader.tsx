@@ -13,9 +13,12 @@ import {
 import type { PurchaseOrder } from '../model/types'
 import PageHeader from '@/components/shared/PageHeader'
 
+/** Cada acción según el estado de la orden y los permisos del usuario */
 type Props = {
     order: PurchaseOrder
-    isDraft: boolean
+    /** Editar y eliminar */
+    canEdit: boolean
+    canSend: boolean
     canReceive: boolean
     canCancel: boolean
     /** Has received goods not returned yet and the user may return them */
@@ -32,7 +35,8 @@ type Props = {
 
 export const PurchaseOrderHeader = ({
     order,
-    isDraft,
+    canEdit,
+    canSend,
     canReceive,
     canCancel,
     canReturn,
@@ -58,34 +62,36 @@ export const PurchaseOrderHeader = ({
         actions={
             <>
                 <div className="flex gap-2">
-                    {isDraft && (
-                        <>
-                            <Button
-                                size="sm"
-                                variant="plain"
-                                icon={<HiOutlinePencil />}
-                                onClick={onEdit}
-                            >
-                                Editar
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="solid"
-                                color="blue-600"
-                                icon={<HiOutlinePaperAirplane />}
-                                onClick={onSend}
-                            >
-                                Enviar
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="plain"
-                                icon={<HiOutlineTrash />}
-                                onClick={onDelete}
-                            >
-                                Eliminar
-                            </Button>
-                        </>
+                    {canEdit && (
+                        <Button
+                            size="sm"
+                            variant="plain"
+                            icon={<HiOutlinePencil />}
+                            onClick={onEdit}
+                        >
+                            Editar
+                        </Button>
+                    )}
+                    {canSend && (
+                        <Button
+                            size="sm"
+                            variant="solid"
+                            color="blue-600"
+                            icon={<HiOutlinePaperAirplane />}
+                            onClick={onSend}
+                        >
+                            Enviar
+                        </Button>
+                    )}
+                    {canEdit && (
+                        <Button
+                            size="sm"
+                            variant="plain"
+                            icon={<HiOutlineTrash />}
+                            onClick={onDelete}
+                        >
+                            Eliminar
+                        </Button>
                     )}
                     {canReceive && (
                         <Button

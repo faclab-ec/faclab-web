@@ -9,6 +9,8 @@ const COMMON_ERROR_MESSAGES: ErrorMessages = {
     // S5.1: cada unidad de medida dice cuántos decimales admite (0 = enteras)
     QUANTITY_PRECISION_EXCEEDED:
         'La cantidad tiene más decimales de los que admite la unidad del producto.',
+    // Un rol sin el permiso de la ruta: el core lo dice en inglés
+    PERMISSION_DENIED: 'No tienes permiso para esta acción.',
     // S8.4: el plan de la empresa no admite otro (sucursal, caja, usuario...)
     PLAN_LIMIT_REACHED:
         'El plan de la empresa no admite más de este recurso. Revisa Configuración → Plan y uso.',

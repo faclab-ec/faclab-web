@@ -23,8 +23,11 @@ import SupplierForm from '../components/SupplierForm'
 import type { Supplier } from '../model/types'
 import { TAX_TYPE_LABELS } from '../model/types'
 import type { SupplierFormValues } from '../model/supplier.schema'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const SuppliersListPage = () => {
+    const canWrite = useCan(PERMISSION.SUPPLIER_WRITE)
     const navigate = useNavigate()
     const crud = useCrudOperations<Supplier>()
     const [search, setSearch] = useState('')
@@ -173,35 +176,41 @@ const SuppliersListPage = () => {
                             navigate(`/suppliers/${row.original.id}`)
                         }
                     />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Editar ${row.original.name}`}
-                        icon={<HiOutlinePencil />}
-                        onClick={() => crud.openEdit(row.original)}
-                    />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`${
-                            row.original.isActive ? 'Desactivar' : 'Activar'
-                        } ${row.original.name}`}
-                        icon={
-                            row.original.isActive ? (
-                                <HiOutlineXCircle />
-                            ) : (
-                                <HiOutlineCheckCircle />
-                            )
-                        }
-                        onClick={() => handleToggleStatus(row.original)}
-                    />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Eliminar ${row.original.name}`}
-                        icon={<HiOutlineTrash />}
-                        onClick={() => crud.openDelete(row.original)}
-                    />
+                    {canWrite && (
+                        <>
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`Editar ${row.original.name}`}
+                                icon={<HiOutlinePencil />}
+                                onClick={() => crud.openEdit(row.original)}
+                            />
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`${
+                                    row.original.isActive
+                                        ? 'Desactivar'
+                                        : 'Activar'
+                                } ${row.original.name}`}
+                                icon={
+                                    row.original.isActive ? (
+                                        <HiOutlineXCircle />
+                                    ) : (
+                                        <HiOutlineCheckCircle />
+                                    )
+                                }
+                                onClick={() => handleToggleStatus(row.original)}
+                            />
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`Eliminar ${row.original.name}`}
+                                icon={<HiOutlineTrash />}
+                                onClick={() => crud.openDelete(row.original)}
+                            />
+                        </>
+                    )}
                 </div>
             ),
         },
@@ -222,14 +231,16 @@ const SuppliersListPage = () => {
                                 crud.onPaginationChange(1, crud.pageSize)
                             }}
                         />
-                        <Button
-                            variant="solid"
-                            size="sm"
-                            icon={<HiOutlinePlus />}
-                            onClick={crud.openCreate}
-                        >
-                            Nuevo Proveedor
-                        </Button>
+                        {canWrite && (
+                            <Button
+                                variant="solid"
+                                size="sm"
+                                icon={<HiOutlinePlus />}
+                                onClick={crud.openCreate}
+                            >
+                                Nuevo Proveedor
+                            </Button>
+                        )}
                     </>
                 }
             />

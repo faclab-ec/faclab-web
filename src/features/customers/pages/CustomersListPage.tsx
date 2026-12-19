@@ -23,8 +23,11 @@ import { CustomerForm } from '../components/CustomerForm'
 import type { Customer } from '../model/types'
 import { TAX_TYPE_LABELS } from '../model/types'
 import type { CustomerFormValues } from '../model/customer.schema'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const CustomersListPage = () => {
+    const canWrite = useCan(PERMISSION.CUSTOMER_WRITE)
     const navigate = useNavigate()
     const crud = useCrudOperations<Customer>()
     const [search, setSearch] = useState('')
@@ -167,35 +170,41 @@ const CustomersListPage = () => {
                             navigate(`/customers/${row.original.id}`)
                         }
                     />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Editar ${row.original.name}`}
-                        icon={<HiOutlinePencil />}
-                        onClick={() => crud.openEdit(row.original)}
-                    />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`${
-                            row.original.isActive ? 'Desactivar' : 'Activar'
-                        } ${row.original.name}`}
-                        icon={
-                            row.original.isActive ? (
-                                <HiOutlineXCircle />
-                            ) : (
-                                <HiOutlineCheckCircle />
-                            )
-                        }
-                        onClick={() => handleToggleStatus(row.original)}
-                    />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Eliminar ${row.original.name}`}
-                        icon={<HiOutlineTrash />}
-                        onClick={() => crud.openDelete(row.original)}
-                    />
+                    {canWrite && (
+                        <>
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`Editar ${row.original.name}`}
+                                icon={<HiOutlinePencil />}
+                                onClick={() => crud.openEdit(row.original)}
+                            />
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`${
+                                    row.original.isActive
+                                        ? 'Desactivar'
+                                        : 'Activar'
+                                } ${row.original.name}`}
+                                icon={
+                                    row.original.isActive ? (
+                                        <HiOutlineXCircle />
+                                    ) : (
+                                        <HiOutlineCheckCircle />
+                                    )
+                                }
+                                onClick={() => handleToggleStatus(row.original)}
+                            />
+                            <Button
+                                size="sm"
+                                variant="plain"
+                                aria-label={`Eliminar ${row.original.name}`}
+                                icon={<HiOutlineTrash />}
+                                onClick={() => crud.openDelete(row.original)}
+                            />
+                        </>
+                    )}
                 </div>
             ),
         },
@@ -216,14 +225,16 @@ const CustomersListPage = () => {
                                 crud.onPaginationChange(1, crud.pageSize)
                             }}
                         />
-                        <Button
-                            variant="solid"
-                            size="sm"
-                            icon={<HiOutlinePlus />}
-                            onClick={crud.openCreate}
-                        >
-                            Nuevo Cliente
-                        </Button>
+                        {canWrite && (
+                            <Button
+                                variant="solid"
+                                size="sm"
+                                icon={<HiOutlinePlus />}
+                                onClick={crud.openCreate}
+                            >
+                                Nuevo Cliente
+                            </Button>
+                        )}
                     </>
                 }
             />
