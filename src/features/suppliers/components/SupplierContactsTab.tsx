@@ -11,6 +11,8 @@ import ContactForm from './ContactForm'
 import DeleteConfirmDialog from './DeleteConfirmDialog'
 import type { SupplierContact } from '../model/types'
 import EmptyState from '@/components/shared/EmptyState'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const { Tr, Th, Td, THead, TBody } = Table
 
@@ -19,6 +21,7 @@ interface SupplierContactsTabProps {
 }
 
 const SupplierContactsTab = ({ supplierId }: SupplierContactsTabProps) => {
+    const canWrite = useCan(PERMISSION.SUPPLIER_WRITE)
     const { data: contacts = [], isLoading } = useSupplierContacts(supplierId)
     const { delete: deleteContact } = useSupplierContactMutations(supplierId)
 
@@ -67,16 +70,18 @@ const SupplierContactsTab = ({ supplierId }: SupplierContactsTabProps) => {
 
     return (
         <div className="mt-4">
-            <div className="flex items-center justify-end mb-4">
-                <Button
-                    size="sm"
-                    variant="solid"
-                    icon={<HiOutlinePlus />}
-                    onClick={handleCreate}
-                >
-                    Nuevo Contacto
-                </Button>
-            </div>
+            {canWrite && (
+                <div className="flex items-center justify-end mb-4">
+                    <Button
+                        size="sm"
+                        variant="solid"
+                        icon={<HiOutlinePlus />}
+                        onClick={handleCreate}
+                    >
+                        Nuevo Contacto
+                    </Button>
+                </div>
+            )}
 
             {contacts.length === 0 ? (
                 <EmptyState
@@ -91,7 +96,7 @@ const SupplierContactsTab = ({ supplierId }: SupplierContactsTabProps) => {
                             <Th>Cargo</Th>
                             <Th>Email</Th>
                             <Th>Teléfono</Th>
-                            <Th>Acciones</Th>
+                            {canWrite && <Th>Acciones</Th>}
                         </Tr>
                     </THead>
                     <TBody>
@@ -101,27 +106,31 @@ const SupplierContactsTab = ({ supplierId }: SupplierContactsTabProps) => {
                                 <Td>{contact.role || '-'}</Td>
                                 <Td>{contact.email || '-'}</Td>
                                 <Td>{contact.phone || '-'}</Td>
-                                <Td>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            size="sm"
-                                            variant="plain"
-                                            aria-label="Editar"
-                                            icon={<HiOutlinePencil />}
-                                            onClick={() => handleEdit(contact)}
-                                        />
-                                        <Button
-                                            size="sm"
-                                            variant="plain"
-                                            aria-label="Eliminar"
-                                            icon={<HiOutlineTrash />}
-                                            onClick={() => {
-                                                setToDelete(contact)
-                                                setDeleteOpen(true)
-                                            }}
-                                        />
-                                    </div>
-                                </Td>
+                                {canWrite && (
+                                    <Td>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="plain"
+                                                aria-label="Editar"
+                                                icon={<HiOutlinePencil />}
+                                                onClick={() =>
+                                                    handleEdit(contact)
+                                                }
+                                            />
+                                            <Button
+                                                size="sm"
+                                                variant="plain"
+                                                aria-label="Eliminar"
+                                                icon={<HiOutlineTrash />}
+                                                onClick={() => {
+                                                    setToDelete(contact)
+                                                    setDeleteOpen(true)
+                                                }}
+                                            />
+                                        </div>
+                                    </Td>
+                                )}
                             </Tr>
                         ))}
                     </TBody>

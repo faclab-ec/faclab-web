@@ -14,6 +14,8 @@ import DeleteConfirmDialog from './DeleteConfirmDialog'
 import type { SupplierProduct } from '../model/types'
 import EmptyState from '@/components/shared/EmptyState'
 import { formatQuantity } from '@shared/lib/quantity'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const { Tr, Th, Td, THead, TBody } = Table
 
@@ -22,6 +24,7 @@ interface SupplierProductsTabProps {
 }
 
 const SupplierProductsTab = ({ supplierId }: SupplierProductsTabProps) => {
+    const canWrite = useCan(PERMISSION.SUPPLIER_WRITE)
     const { data: supplierProducts = [], isLoading } =
         useSupplierProducts(supplierId)
     const { delete: deleteSupplierProduct } =
@@ -72,16 +75,18 @@ const SupplierProductsTab = ({ supplierId }: SupplierProductsTabProps) => {
 
     return (
         <div className="mt-4">
-            <div className="flex items-center justify-end mb-4">
-                <Button
-                    size="sm"
-                    variant="solid"
-                    icon={<HiOutlinePlus />}
-                    onClick={handleCreate}
-                >
-                    Agregar Producto
-                </Button>
-            </div>
+            {canWrite && (
+                <div className="flex items-center justify-end mb-4">
+                    <Button
+                        size="sm"
+                        variant="solid"
+                        icon={<HiOutlinePlus />}
+                        onClick={handleCreate}
+                    >
+                        Agregar Producto
+                    </Button>
+                </div>
+            )}
 
             {supplierProducts.length === 0 ? (
                 <EmptyState
@@ -98,7 +103,7 @@ const SupplierProductsTab = ({ supplierId }: SupplierProductsTabProps) => {
                             <Th>Cant. Mín.</Th>
                             <Th>Tiempo Entrega</Th>
                             <Th>Preferido</Th>
-                            <Th>Acciones</Th>
+                            {canWrite && <Th>Acciones</Th>}
                         </Tr>
                     </THead>
                     <TBody>
@@ -130,27 +135,29 @@ const SupplierProductsTab = ({ supplierId }: SupplierProductsTabProps) => {
                                         {sp.isPreferred ? 'Sí' : 'No'}
                                     </StatusBadge>
                                 </Td>
-                                <Td>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            size="sm"
-                                            variant="plain"
-                                            aria-label="Editar"
-                                            icon={<HiOutlinePencil />}
-                                            onClick={() => handleEdit(sp)}
-                                        />
-                                        <Button
-                                            size="sm"
-                                            variant="plain"
-                                            aria-label="Eliminar"
-                                            icon={<HiOutlineTrash />}
-                                            onClick={() => {
-                                                setToDelete(sp)
-                                                setDeleteOpen(true)
-                                            }}
-                                        />
-                                    </div>
-                                </Td>
+                                {canWrite && (
+                                    <Td>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="plain"
+                                                aria-label="Editar"
+                                                icon={<HiOutlinePencil />}
+                                                onClick={() => handleEdit(sp)}
+                                            />
+                                            <Button
+                                                size="sm"
+                                                variant="plain"
+                                                aria-label="Eliminar"
+                                                icon={<HiOutlineTrash />}
+                                                onClick={() => {
+                                                    setToDelete(sp)
+                                                    setDeleteOpen(true)
+                                                }}
+                                            />
+                                        </div>
+                                    </Td>
+                                )}
                             </Tr>
                         ))}
                     </TBody>

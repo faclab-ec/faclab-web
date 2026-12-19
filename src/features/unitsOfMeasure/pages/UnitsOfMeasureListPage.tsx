@@ -14,8 +14,11 @@ import { UnitOfMeasureForm } from '../components/UnitOfMeasureForm'
 import { notifySuccess, notifyError } from '@shared/ui/notify'
 import useCrudOperations from '@shared/hooks/useCrudOperations'
 import { FormModal, DeleteConfirmDialog } from '@/components/shared'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const UnitsOfMeasureListPage = () => {
+    const canWrite = useCan(PERMISSION.UOM_WRITE)
     const crud = useCrudOperations<UnitOfMeasure>()
     const offset = (crud.pageIndex - 1) * crud.pageSize
 
@@ -121,7 +124,10 @@ const UnitsOfMeasureListPage = () => {
                 <ActiveBadge active={props.row.original.isActive} />
             ),
         },
-        {
+    ]
+
+    if (canWrite) {
+        columns.push({
             header: 'Acciones',
             id: 'actions',
             cell: (props) => (
@@ -142,8 +148,8 @@ const UnitsOfMeasureListPage = () => {
                     />
                 </div>
             ),
-        },
-    ]
+        })
+    }
 
     return (
         <>
@@ -151,14 +157,16 @@ const UnitsOfMeasureListPage = () => {
                 title="Unidades de Medida"
                 description="Gestiona las unidades de medida de los productos"
                 actions={
-                    <Button
-                        variant="solid"
-                        size="sm"
-                        icon={<HiPlus />}
-                        onClick={crud.openCreate}
-                    >
-                        Nueva Unidad
-                    </Button>
+                    canWrite && (
+                        <Button
+                            variant="solid"
+                            size="sm"
+                            icon={<HiPlus />}
+                            onClick={crud.openCreate}
+                        >
+                            Nueva Unidad
+                        </Button>
+                    )
                 }
             />
             <Card bodyClass="p-0">

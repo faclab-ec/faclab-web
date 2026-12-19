@@ -23,8 +23,11 @@ import {
 } from 'react-icons/hi'
 import StatusBadge, { ActiveBadge } from '@/components/shared/StatusBadge'
 import { formatCurrency } from '@shared/lib/format'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const ProductsListPage = () => {
+    const canWrite = useCan(PERMISSION.PRODUCT_WRITE)
     const crud = useCrudOperations<Product>()
     const [filterCategoryId, setFilterCategoryId] = useState<
         number | undefined
@@ -196,13 +199,15 @@ const ProductsListPage = () => {
             id: 'actions',
             cell: (props) => (
                 <div className="flex gap-2">
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Editar ${props.row.original.name}`}
-                        icon={<HiOutlinePencil />}
-                        onClick={() => crud.openEdit(props.row.original)}
-                    />
+                    {canWrite && (
+                        <Button
+                            size="sm"
+                            variant="plain"
+                            aria-label={`Editar ${props.row.original.name}`}
+                            icon={<HiOutlinePencil />}
+                            onClick={() => crud.openEdit(props.row.original)}
+                        />
+                    )}
                     <Button
                         size="sm"
                         variant="plain"
@@ -211,13 +216,15 @@ const ProductsListPage = () => {
                         icon={<HiOutlineCube />}
                         onClick={() => setPresentationsOf(props.row.original)}
                     />
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        aria-label={`Eliminar ${props.row.original.name}`}
-                        icon={<HiOutlineTrash />}
-                        onClick={() => crud.openDelete(props.row.original)}
-                    />
+                    {canWrite && (
+                        <Button
+                            size="sm"
+                            variant="plain"
+                            aria-label={`Eliminar ${props.row.original.name}`}
+                            icon={<HiOutlineTrash />}
+                            onClick={() => crud.openDelete(props.row.original)}
+                        />
+                    )}
                 </div>
             ),
         },
@@ -254,14 +261,16 @@ const ProductsListPage = () => {
                                 crud.onPaginationChange(1, crud.pageSize)
                             }}
                         />
-                        <Button
-                            variant="solid"
-                            size="sm"
-                            icon={<HiPlus />}
-                            onClick={crud.openCreate}
-                        >
-                            Nuevo Producto
-                        </Button>
+                        {canWrite && (
+                            <Button
+                                variant="solid"
+                                size="sm"
+                                icon={<HiPlus />}
+                                onClick={crud.openCreate}
+                            >
+                                Nuevo Producto
+                            </Button>
+                        )}
                     </>
                 }
             />

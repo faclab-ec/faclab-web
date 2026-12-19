@@ -15,6 +15,8 @@ import {
 import type { ProductPresentationFormValues } from '../model/productPresentation.schema'
 import type { Product, ProductPresentation } from '../model/types'
 import { ProductPresentationForm } from './ProductPresentationForm'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const { Tr, Th, Td, THead, TBody } = Table
 
@@ -34,6 +36,7 @@ export const ProductPresentationsDialog = ({
     product,
     onClose,
 }: ProductPresentationsDialogProps) => {
+    const canWrite = useCan(PERMISSION.PRODUCT_WRITE)
     const productId = product?.id ?? 0
     const { data: presentations = [], isLoading } = useProductPresentations(
         productId || undefined
@@ -101,14 +104,16 @@ export const ProductPresentationsDialog = ({
                             {product?.unitSymbol ?? 'unidades'}
                         </p>
                     </div>
-                    <Button
-                        size="sm"
-                        variant="solid"
-                        icon={<HiPlus />}
-                        onClick={() => setEditing({ presentation: null })}
-                    >
-                        Agregar
-                    </Button>
+                    {canWrite && (
+                        <Button
+                            size="sm"
+                            variant="solid"
+                            icon={<HiPlus />}
+                            onClick={() => setEditing({ presentation: null })}
+                        >
+                            Agregar
+                        </Button>
+                    )}
                 </div>
                 {isLoading ? (
                     <div className="py-8 text-center">Cargando...</div>
@@ -123,7 +128,7 @@ export const ProductPresentationsDialog = ({
                                     <Th>Costo</Th>
                                     <Th>Precio</Th>
                                     <Th>Estado</Th>
-                                    <Th>Acciones</Th>
+                                    {canWrite && <Th>Acciones</Th>}
                                 </Tr>
                             </THead>
                             <TBody>
@@ -165,34 +170,38 @@ export const ProductPresentationsDialog = ({
                                         <Td>
                                             <ActiveBadge active={p.isActive} />
                                         </Td>
-                                        <Td>
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    size="sm"
-                                                    variant="plain"
-                                                    aria-label={`Editar ${p.name}`}
-                                                    icon={<HiOutlinePencil />}
-                                                    onClick={() =>
-                                                        setEditing({
-                                                            presentation: p,
-                                                        })
-                                                    }
-                                                />
-                                                {!p.isBase && (
+                                        {canWrite && (
+                                            <Td>
+                                                <div className="flex gap-2">
                                                     <Button
                                                         size="sm"
                                                         variant="plain"
-                                                        aria-label={`Eliminar ${p.name}`}
+                                                        aria-label={`Editar ${p.name}`}
                                                         icon={
-                                                            <HiOutlineTrash />
+                                                            <HiOutlinePencil />
                                                         }
                                                         onClick={() =>
-                                                            setDeleting(p)
+                                                            setEditing({
+                                                                presentation: p,
+                                                            })
                                                         }
                                                     />
-                                                )}
-                                            </div>
-                                        </Td>
+                                                    {!p.isBase && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="plain"
+                                                            aria-label={`Eliminar ${p.name}`}
+                                                            icon={
+                                                                <HiOutlineTrash />
+                                                            }
+                                                            onClick={() =>
+                                                                setDeleting(p)
+                                                            }
+                                                        />
+                                                    )}
+                                                </div>
+                                            </Td>
+                                        )}
                                     </Tr>
                                 ))}
                             </TBody>

@@ -36,6 +36,8 @@ const PurchaseOrderDetailPage = () => {
 
     const actions = usePurchaseOrderActions(orderId, order)
     const canWrite = useCan(PERMISSION.PURCHASE_WRITE)
+    const mayConfirm = useCan(PERMISSION.PURCHASE_CONFIRM)
+    const mayReceive = useCan(PERMISSION.PURCHASE_RECEIVE)
     const { create: createReturn } = useSupplierReturnMutations()
     // Received goods not returned yet can go back to the supplier (S5.7)
     const canReturn =
@@ -60,8 +62,8 @@ const PurchaseOrderDetailPage = () => {
     const isDraft = order?.status === 'draft'
     const isSent = order?.status === 'sent'
     const isPartial = order?.status === 'partial'
-    const canReceive = isSent || isPartial
-    const canCancel = isDraft || isSent || isPartial
+    const canReceive = mayReceive && (isSent || isPartial)
+    const canCancel = mayConfirm && (isDraft || isSent || isPartial)
 
     const getProductName = (productId: number) =>
         formatProductLabel(
@@ -98,7 +100,8 @@ const PurchaseOrderDetailPage = () => {
         <div className="flex flex-col gap-4">
             <PurchaseOrderHeader
                 order={order}
-                isDraft={isDraft}
+                canEdit={isDraft && canWrite}
+                canSend={isDraft && mayConfirm}
                 canReceive={canReceive}
                 canCancel={canCancel}
                 canReturn={canReturn}
@@ -121,6 +124,7 @@ const PurchaseOrderDetailPage = () => {
                 items={items}
                 itemsLoading={itemsLoading}
                 isDraft={isDraft}
+                canEdit={isDraft && canWrite}
                 order={order}
                 getProductName={getProductName}
                 onAdd={actions.handleAddItem}

@@ -10,8 +10,11 @@ import { CategoryForm } from '../components/CategoryForm'
 import type { Category } from '../model/types'
 import type { CategoryFormValues } from '../model/category.schema'
 import { HiOutlinePencil, HiOutlineTrash, HiPlus } from 'react-icons/hi'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const CategoriesListPage = () => {
+    const canWrite = useCan(PERMISSION.CATEGORY_WRITE)
     const crud = useCrudOperations<Category>()
     const offset = (crud.pageIndex - 1) * crud.pageSize
 
@@ -92,7 +95,10 @@ const CategoriesListPage = () => {
                 </span>
             ),
         },
-        {
+    ]
+
+    if (canWrite) {
+        columns.push({
             header: 'Acciones',
             id: 'actions',
             cell: (props) => (
@@ -113,8 +119,8 @@ const CategoriesListPage = () => {
                     />
                 </div>
             ),
-        },
-    ]
+        })
+    }
 
     return (
         <>
@@ -122,14 +128,16 @@ const CategoriesListPage = () => {
                 title="Categorías"
                 description="Gestiona las categorías de productos"
                 actions={
-                    <Button
-                        variant="solid"
-                        size="sm"
-                        icon={<HiPlus />}
-                        onClick={crud.openCreate}
-                    >
-                        Nueva Categoría
-                    </Button>
+                    canWrite && (
+                        <Button
+                            variant="solid"
+                            size="sm"
+                            icon={<HiPlus />}
+                            onClick={crud.openCreate}
+                        >
+                            Nueva Categoría
+                        </Button>
+                    )
                 }
             />
             <Card bodyClass="p-0">
