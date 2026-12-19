@@ -14,6 +14,8 @@ type Props = {
     items: PurchaseOrderItem[]
     itemsLoading: boolean
     isDraft: boolean
+    /** Un borrador que el usuario puede modificar */
+    canEdit: boolean
     order: PurchaseOrder
     getProductName: (productId: number) => string
     onAdd: () => void
@@ -25,6 +27,7 @@ export const PurchaseOrderItems = ({
     items,
     itemsLoading,
     isDraft,
+    canEdit,
     order,
     getProductName,
     onAdd,
@@ -34,7 +37,7 @@ export const PurchaseOrderItems = ({
     <Card>
         <div className="flex items-center justify-between mb-4">
             <h5>Items de la Orden ({items.length})</h5>
-            {isDraft && (
+            {canEdit && (
                 <Button
                     size="sm"
                     variant="solid"
@@ -64,7 +67,7 @@ export const PurchaseOrderItems = ({
                         <Th>Costo Unitario</Th>
                         <Th>IVA</Th>
                         <Th>Subtotal</Th>
-                        {isDraft && <Th>Acciones</Th>}
+                        {canEdit && <Th>Acciones</Th>}
                     </Tr>
                 </THead>
                 <TBody>
@@ -119,7 +122,7 @@ export const PurchaseOrderItems = ({
                                 <Td className="font-medium">
                                     {formatCurrency(subtotal)}
                                 </Td>
-                                {isDraft && (
+                                {canEdit && (
                                     <Td>
                                         <div className="flex gap-2">
                                             <Button
@@ -169,7 +172,7 @@ export const PurchaseOrderItems = ({
                             >
                                 {formatCurrency(amount)}
                             </Td>
-                            {isDraft && <Td />}
+                            {canEdit && <Td />}
                         </Tr>
                     ))}
                 </TFoot>

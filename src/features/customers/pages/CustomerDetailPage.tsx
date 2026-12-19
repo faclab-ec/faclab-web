@@ -24,6 +24,8 @@ import type { CustomerContact } from '../model/types'
 import { TAX_TYPE_LABELS } from '../model/types'
 import EmptyState from '@/components/shared/EmptyState'
 import PageHeader from '@/components/shared/PageHeader'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const { Tr, Th, Td, THead, TBody } = Table
 
@@ -31,6 +33,7 @@ const CustomerDetailPage = () => {
     const { id } = useParams<{ id: string }>()
     const navigate = useNavigate()
     const customerId = parseInt(id || '0')
+    const canWrite = useCan(PERMISSION.CUSTOMER_WRITE)
 
     const { data: customer, isLoading: customerLoading } =
         useCustomer(customerId)
@@ -178,14 +181,16 @@ const CustomerDetailPage = () => {
             <Card>
                 <div className="flex items-center justify-between mb-4">
                     <h5>Contactos ({contacts.length})</h5>
-                    <Button
-                        size="sm"
-                        variant="solid"
-                        icon={<HiOutlinePlus />}
-                        onClick={handleCreateContact}
-                    >
-                        Nuevo Contacto
-                    </Button>
+                    {canWrite && (
+                        <Button
+                            size="sm"
+                            variant="solid"
+                            icon={<HiOutlinePlus />}
+                            onClick={handleCreateContact}
+                        >
+                            Nuevo Contacto
+                        </Button>
+                    )}
                 </div>
 
                 {contactsLoading ? (
@@ -205,7 +210,7 @@ const CustomerDetailPage = () => {
                                 <Th>Cargo</Th>
                                 <Th>Email</Th>
                                 <Th>Teléfono</Th>
-                                <Th>Acciones</Th>
+                                {canWrite && <Th>Acciones</Th>}
                             </Tr>
                         </THead>
                         <TBody>
@@ -215,28 +220,34 @@ const CustomerDetailPage = () => {
                                     <Td>{contact.role || '-'}</Td>
                                     <Td>{contact.email || '-'}</Td>
                                     <Td>{contact.phone || '-'}</Td>
-                                    <Td>
-                                        <div className="flex gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="plain"
-                                                aria-label="Editar"
-                                                icon={<HiOutlinePencil />}
-                                                onClick={() =>
-                                                    handleEditContact(contact)
-                                                }
-                                            />
-                                            <Button
-                                                size="sm"
-                                                variant="plain"
-                                                aria-label="Eliminar"
-                                                icon={<HiOutlineTrash />}
-                                                onClick={() =>
-                                                    handleDeleteClick(contact)
-                                                }
-                                            />
-                                        </div>
-                                    </Td>
+                                    {canWrite && (
+                                        <Td>
+                                            <div className="flex gap-2">
+                                                <Button
+                                                    size="sm"
+                                                    variant="plain"
+                                                    aria-label="Editar"
+                                                    icon={<HiOutlinePencil />}
+                                                    onClick={() =>
+                                                        handleEditContact(
+                                                            contact
+                                                        )
+                                                    }
+                                                />
+                                                <Button
+                                                    size="sm"
+                                                    variant="plain"
+                                                    aria-label="Eliminar"
+                                                    icon={<HiOutlineTrash />}
+                                                    onClick={() =>
+                                                        handleDeleteClick(
+                                                            contact
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        </Td>
+                                    )}
                                 </Tr>
                             ))}
                         </TBody>

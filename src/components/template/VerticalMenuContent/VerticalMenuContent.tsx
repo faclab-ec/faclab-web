@@ -10,6 +10,7 @@ import {
     NAV_ITEM_TYPE_ITEM,
 } from '@/constants/navigation.constant'
 import useMenuActive from '@/utils/hooks/useMenuActive'
+import { hasAuthority } from '@/utils/hooks/useAuthority'
 import { useTranslation } from 'react-i18next'
 import type { NavigationTree } from '@/@types/navigation'
 
@@ -73,7 +74,11 @@ const VerticalMenuContent = (props: VerticalMenuContentProps) => {
             return <ul key={nav.key}>{renderItem(nav)}</ul>
         }
 
-        if (nav.type === NAV_ITEM_TYPE_TITLE && nav.subMenu.length > 0) {
+        // Sin ningún ítem visible, el título del grupo quedaría suelto
+        const hasVisibleItems = nav.subMenu.some((item) =>
+            hasAuthority(userAuthority, item.authority)
+        )
+        if (nav.type === NAV_ITEM_TYPE_TITLE && hasVisibleItems) {
             return (
                 <AuthorityCheck
                     key={nav.key}

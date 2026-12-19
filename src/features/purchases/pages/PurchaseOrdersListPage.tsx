@@ -19,6 +19,8 @@ import {
 import PurchaseOrderForm from '../components/PurchaseOrderForm'
 import { HiPlus, HiOutlineEye } from 'react-icons/hi'
 import LabeledField from '@/components/shared/LabeledField'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 
 const statusOptions = [
     { value: '', label: 'Todos' },
@@ -29,6 +31,7 @@ const statusOptions = [
 ]
 
 const PurchaseOrdersListPage = () => {
+    const canWrite = useCan(PERMISSION.PURCHASE_WRITE)
     const navigate = useNavigate()
     const [isFormOpen, setIsFormOpen] = useState(false)
 
@@ -189,14 +192,16 @@ const PurchaseOrdersListPage = () => {
                 title="Órdenes de Compra"
                 description="Gestiona las órdenes de compra a proveedores"
                 actions={
-                    <Button
-                        variant="solid"
-                        size="sm"
-                        icon={<HiPlus />}
-                        onClick={() => setIsFormOpen(true)}
-                    >
-                        Nueva Orden de Compra
-                    </Button>
+                    canWrite && (
+                        <Button
+                            variant="solid"
+                            size="sm"
+                            icon={<HiPlus />}
+                            onClick={() => setIsFormOpen(true)}
+                        >
+                            Nueva Orden de Compra
+                        </Button>
+                    )
                 }
             />
             <Card bodyClass="p-0">
