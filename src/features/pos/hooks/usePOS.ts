@@ -136,22 +136,34 @@ export function useZReport(shiftId: number) {
     })
 }
 
-export function useDailyReport(date: string) {
+// Los reportes son de una sucursal o, con null, de todas las del usuario
+export function useDailyReport(date: string, branchId: number | null) {
     return useQuery({
-        queryKey: ['pos', 'dailyReport', date],
+        queryKey: ['pos', 'dailyReport', date, branchId],
         queryFn: async () => {
-            const response = await api.getDailyReport(date)
+            const response = await api.getDailyReport(
+                date,
+                branchId ?? undefined
+            )
             return response.data
         },
         enabled: !!date,
     })
 }
 
-export function useByPaymentMethodReport(fromDate: string, toDate: string) {
+export function useByPaymentMethodReport(
+    fromDate: string,
+    toDate: string,
+    branchId: number | null
+) {
     return useQuery({
-        queryKey: ['pos', 'byPaymentMethod', fromDate, toDate],
+        queryKey: ['pos', 'byPaymentMethod', fromDate, toDate, branchId],
         queryFn: async () => {
-            const response = await api.getByPaymentMethod(fromDate, toDate)
+            const response = await api.getByPaymentMethod(
+                fromDate,
+                toDate,
+                branchId ?? undefined
+            )
             return response.data
         },
         enabled: !!fromDate && !!toDate,

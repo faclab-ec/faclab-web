@@ -249,15 +249,19 @@ export const getZReport = (shiftId: number) =>
         params: { shiftId },
     })
 
-export const getDailyReport = (date: string) =>
+export const getDailyReport = (date: string, branchId?: number) =>
     httpClient.get<DataResponse<DailyReport>>(`${HOST}/reports/daily`, {
-        params: { date },
+        params: { date, branchId },
     })
 
-export const getByPaymentMethod = (fromDate: string, toDate: string) =>
+export const getByPaymentMethod = (
+    fromDate: string,
+    toDate: string,
+    branchId?: number
+) =>
     httpClient.get<DataResponse<PaymentMethodSummary[]>>(
         `${HOST}/reports/by-payment-method`,
-        { params: { fromDate, toDate } }
+        { params: { fromDate, toDate, branchId } }
     )
 
 // === PRODUCTS ===

@@ -4,6 +4,11 @@ import Tabs from '@/components/ui/Tabs'
 import Table from '@/components/ui/Table'
 import Spinner from '@/components/ui/Spinner'
 import { formatCurrency } from '@shared/lib/format'
+import {
+    BranchFilter,
+    useBranchFilter,
+    type BranchFilterState,
+} from '@features/organization'
 import { useByPaymentMethodReport, useDailyReport } from '@features/pos'
 import {
     PaymentsByMethodTable,
@@ -48,13 +53,19 @@ const DateInput = ({
     </LabeledField>
 )
 
-const DailyTab = () => {
+interface TabProps {
+    /** La misma en las dos pestañas */
+    branch: BranchFilterState
+}
+
+const DailyTab = ({ branch }: TabProps) => {
     const [date, setDate] = useState(today)
-    const { data: report, isLoading } = useDailyReport(date)
+    const { data: report, isLoading } = useDailyReport(date, branch.branchId)
 
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <BranchFilter {...branch} />
                 <DateInput label="Día" value={date} onChange={setDate} />
             </div>
             {isLoading || !report ? (
@@ -98,18 +109,20 @@ const DailyTab = () => {
     )
 }
 
-const ByPaymentMethodTab = () => {
+const ByPaymentMethodTab = ({ branch }: TabProps) => {
     const [fromDate, setFromDate] = useState(firstOfMonth)
     const [toDate, setToDate] = useState(today)
     const { data: rows = [], isLoading } = useByPaymentMethodReport(
         fromDate,
-        toDate
+        toDate,
+        branch.branchId
     )
     const total = rows.reduce((sum, row) => sum + row.totalAmount, 0)
 
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <BranchFilter {...branch} />
                 <DateInput
                     label="Desde"
                     value={fromDate}
@@ -162,6 +175,7 @@ const ByPaymentMethodTab = () => {
 
 const POSReportsPage = () => {
     const [activeTab, setActiveTab] = useState('daily')
+    const branch = useBranchFilter()
 
     return (
         <>
@@ -179,10 +193,10 @@ const POSReportsPage = () => {
                     </TabList>
                     <div className="mt-4">
                         <TabContent value="daily">
-                            <DailyTab />
+                            <DailyTab branch={branch} />
                         </TabContent>
                         <TabContent value="byPaymentMethod">
-                            <ByPaymentMethodTab />
+                            <ByPaymentMethodTab branch={branch} />
                         </TabContent>
                     </div>
                 </Tabs>

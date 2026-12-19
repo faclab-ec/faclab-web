@@ -14,6 +14,12 @@ import {
     type Shift,
     type ShiftStatus,
 } from '@features/pos'
+import {
+    BranchFilter,
+    useBranchFilter,
+    useBranchNames,
+} from '@features/organization'
+import { useTerminalNames } from '../hooks/useTerminalNames'
 import LabeledField from '@/components/shared/LabeledField'
 import PageHeader from '@/components/shared/PageHeader'
 
@@ -30,6 +36,9 @@ const ShiftsListPage = () => {
     const [statusFilter, setStatusFilter] = useState('')
     const [pageIndex, setPageIndex] = useState(1)
     const [pageSize, setPageSize] = useState(10)
+    const branch = useBranchFilter({ onChange: () => setPageIndex(1) })
+    const branchName = useBranchNames()
+    const terminalName = useTerminalNames()
 
     const {
         data,
@@ -38,11 +47,19 @@ const ShiftsListPage = () => {
         refetch,
     } = useShifts({
         status: (statusFilter as ShiftStatus) || undefined,
+        branchId: branch.branchId ?? undefined,
         limit: pageSize,
         offset: (pageIndex - 1) * pageSize,
     })
     const shifts = data?.items ?? []
     const total = data?.pagination?.total ?? 0
+
+    // Con una sucursal elegida, la dice el filtro
+    const branchColumn: ColumnDef<Shift> = {
+        header: 'Sucursal',
+        accessorKey: 'branchId',
+        cell: (props) => branchName(props.row.original.branchId),
+    }
 
     const columns: ColumnDef<Shift>[] = [
         {
@@ -60,6 +77,12 @@ const ShiftsListPage = () => {
                     {props.row.original.closingNumber ?? '-'}
                 </span>
             ),
+        },
+        ...(branch.showsAll ? [branchColumn] : []),
+        {
+            header: 'Caja',
+            accessorKey: 'terminalId',
+            cell: (props) => terminalName(props.row.original.terminalId),
         },
         { header: 'Cajero', accessorKey: 'cashierName' },
         {
@@ -137,6 +160,7 @@ const ShiftsListPage = () => {
             />
             <Card className="mb-4">
                 <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <BranchFilter {...branch} />
                     <LabeledField label="Estado">
                         <Select
                             options={statusOptions}

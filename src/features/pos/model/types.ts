@@ -381,6 +381,8 @@ export interface RefundDetail extends Refund {
 export interface RefundListParams {
     saleId?: number
     status?: RefundStatus
+    branchId?: number
+    terminalId?: number
     limit?: number
     offset?: number
 }
