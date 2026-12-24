@@ -135,15 +135,15 @@ export const mockCatalog = (
         ok(unitsOfMeasure().find((unit) => unit.id === Number(params.id)))
     )
     api.get(`${ADMIN}/products`, ({ query }) => {
-        const search = query.get('search')?.toLowerCase()
+        const search = query.get('search')?.toLowerCase() ?? ''
+        const isActive = query.get('isActive')
         return paginated(
-            search
-                ? rows.filter(
-                      (row) =>
-                          row.name.toLowerCase().includes(search) ||
-                          row.sku.toLowerCase().includes(search)
-                  )
-                : rows,
+            rows.filter(
+                (row) =>
+                    (row.name.toLowerCase().includes(search) ||
+                        row.sku.toLowerCase().includes(search)) &&
+                    (isActive === null || String(row.isActive) === isActive)
+            ),
             query
         )
     })

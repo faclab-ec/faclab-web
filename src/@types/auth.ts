@@ -24,6 +24,9 @@ export type ApiErrorItem = {
     reason?: string
     /** Productos que usan una categoría que no se pudo eliminar (RECORD_IN_USE) */
     productCount?: number
+    /** El producto que no se puede vender, cotizar ni comprar (PRODUCT_INACTIVE) */
+    productId?: number
+    productName?: string
 }
 
 export type ApiErrorResponse = {

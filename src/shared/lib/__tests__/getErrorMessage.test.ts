@@ -46,4 +46,34 @@ describe('getErrorMessage', () => {
             'La cédula o el RUC no es válido: revisa los dígitos.'
         )
     })
+
+    it('un producto inactivo se dice por su nombre (FQA-H-45)', () => {
+        const inactive = (productName?: string) => {
+            const message = 'Product Pintura is inactive'
+            return new ApiError({
+                code: 'PRODUCT_INACTIVE',
+                message,
+                status: 400,
+                errors: [{ code: 'PRODUCT_INACTIVE', message, productName }],
+            })
+        }
+
+        expect(getErrorMessage(inactive('Pintura'), 'Error')).toBe(
+            'El producto «Pintura» está inactivo: no se puede vender, cotizar ni comprar.'
+        )
+        expect(getErrorMessage(inactive(), 'Error')).toMatch(
+            /^El producto está inactivo/
+        )
+    })
+
+    it('el texto propio de la pantalla gana al común', () => {
+        const error = new ApiError({
+            code: 'PRODUCT_INACTIVE',
+            message: 'x',
+            status: 400,
+        })
+        expect(
+            getErrorMessage(error, 'Error', { PRODUCT_INACTIVE: 'Propio' })
+        ).toBe('Propio')
+    })
 })

@@ -658,6 +658,46 @@ test.describe('Punto de venta', () => {
         await expect(page.getByRole('dialog', { name: 'Cobrar' })).toBeVisible()
         await expect(panel.getByText('Tablero MDF 15mm')).toBeVisible()
     })
+
+    test('un producto desactivado con el carrito armado dice cuál es (FQA-H-45)', async ({
+        page,
+        api,
+    }) => {
+        mockPOS(api)
+        const rejected = apiError(
+            400,
+            'PRODUCT_INACTIVE',
+            'Product is inactive'
+        )
+        api.post(`${POS}/sales/quick`, () => ({
+            ...rejected,
+            body: {
+                ...(rejected.body as object),
+                errors: [
+                    {
+                        code: 'PRODUCT_INACTIVE',
+                        message: 'Product Tablero MDF 15mm is inactive',
+                        productId: 1,
+                        productName: 'Tablero MDF 15mm',
+                    },
+                ],
+            },
+        }))
+        await page.goto('/pos')
+        await product(page, 'Tablero MDF 15mm').click()
+        const panel = order(page)
+        await panel.getByText('Consumidor final').click()
+        await panel.getByRole('button', { name: 'Cobrar' }).click()
+
+        await page
+            .getByRole('dialog', { name: 'Cobrar' })
+            .getByRole('button', { name: 'Completar venta' })
+            .click()
+
+        await expect(
+            page.getByText('El producto «Tablero MDF 15mm» está inactivo')
+        ).toBeVisible()
+    })
 })
 
 test.describe('Caja del navegador', () => {

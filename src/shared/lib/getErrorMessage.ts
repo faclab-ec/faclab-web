@@ -1,11 +1,25 @@
 import axios from 'axios'
+import type { ApiErrorItem } from '@/@types/auth'
 import { isApiError } from '@/utils/errors/ApiError'
 
 /** Textos propios por código de error, para lo que el backend dice en inglés */
 export type ErrorMessages = Partial<Record<string, string>>
 
-/** Errores que puede dar cualquier pantalla, con su texto por defecto */
-const COMMON_ERROR_MESSAGES: ErrorMessages = {
+/**
+ * Errores que puede dar cualquier pantalla, con su texto por defecto. Una
+ * función lo arma con los datos que trae el error.
+ */
+const COMMON_ERROR_MESSAGES: Partial<
+    Record<string, string | ((item?: ApiErrorItem) => string)>
+> = {
+    // Un producto inactivo no se vende, cotiza ni compra (QA FQA-H-45): dice
+    // cuál, porque una venta o una cotización tiene varias líneas
+    PRODUCT_INACTIVE: (item) =>
+        `${
+            item?.productName
+                ? `El producto «${item.productName}»`
+                : 'El producto'
+        } está inactivo: no se puede vender, cotizar ni comprar.`,
     // S5.1: cada unidad de medida dice cuántos decimales admite (0 = enteras)
     QUANTITY_PRECISION_EXCEEDED:
         'La cantidad tiene más decimales de los que admite la unidad del producto.',
@@ -33,9 +47,10 @@ export function getErrorMessage(
 ): string {
     // httpClient rechaza siempre con ApiError (primer error del envelope)
     if (isApiError(error)) {
+        const common = COMMON_ERROR_MESSAGES[error.code]
         return (
             messages?.[error.code] ||
-            COMMON_ERROR_MESSAGES[error.code] ||
+            (typeof common === 'function' ? common(error.errors[0]) : common) ||
             error.message ||
             fallback
         )

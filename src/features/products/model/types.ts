@@ -89,4 +89,6 @@ export type ProductListParams = PaginationParams & {
     categoryId?: number
     /** Name or SKU containing the text, or the exact barcode of a presentation */
     search?: string
+    /** Only active products (true) or inactive ones (false); both without it */
+    isActive?: boolean
 }
