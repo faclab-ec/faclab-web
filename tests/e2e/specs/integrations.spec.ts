@@ -83,9 +83,10 @@ test.describe('Clientes de integración', () => {
         const dialog = page.getByRole('dialog', { name: 'Nuevo secreto' })
         await dialog.getByRole('button', { name: 'Guardar' }).click()
 
-        expect(
-            api.callsTo('POST', `${ADMIN}/integrations/1/secrets`)[0].body
-        ).toEqual({ previousExpiresInDays: 7 })
+        const created = () =>
+            api.callsTo('POST', `${ADMIN}/integrations/1/secrets`)
+        await expect.poll(() => created().length).toBe(1)
+        expect(created()[0].body).toEqual({ previousExpiresInDays: 7 })
         const credentials = page.getByRole('dialog', {
             name: 'Nuevo secreto de Tienda en línea',
         })
@@ -247,10 +248,10 @@ test.describe('Webhooks', () => {
             .getByRole('dialog', { name: 'Rotar secreto' })
             .getByRole('button', { name: 'Guardar' })
             .click()
-        expect(
-            api.callsTo('POST', `${ADMIN}/webhook-endpoints/1/rotate-secret`)[0]
-                .body
-        ).toEqual({ previousExpiresInHours: 24 })
+        const rotations = () =>
+            api.callsTo('POST', `${ADMIN}/webhook-endpoints/1/rotate-secret`)
+        await expect.poll(() => rotations().length).toBe(1)
+        expect(rotations()[0].body).toEqual({ previousExpiresInHours: 24 })
         await expect(
             page.getByRole('textbox', { name: 'Secreto', exact: true })
         ).toHaveValue('whsec_Rotado1nuevo')

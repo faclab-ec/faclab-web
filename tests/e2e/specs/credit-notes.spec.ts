@@ -514,10 +514,15 @@ test.describe('Numeración de las notas de crédito', () => {
             .getByRole('button', { name: 'Guardar' })
             .click()
 
-        const [call] = api.callsTo(
-            'PUT',
-            `${INVOICING}/sequences/:establishment/:emissionPoint`
-        )
-        expect(call.body).toEqual({ nextSequence: 10, docType: '04' })
+        const adjustments = () =>
+            api.callsTo(
+                'PUT',
+                `${INVOICING}/sequences/:establishment/:emissionPoint`
+            )
+        await expect.poll(() => adjustments().length).toBe(1)
+        expect(adjustments()[0].body).toEqual({
+            nextSequence: 10,
+            docType: '04',
+        })
     })
 })
