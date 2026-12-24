@@ -247,7 +247,9 @@ test.describe('Filtro por sucursal', () => {
             page.getByRole('heading', { name: 'Ventas', exact: true })
         ).toBeVisible()
 
-        const [first] = api.callsTo('GET', `${ADMIN}/sales`)
+        const sales = () => api.callsTo('GET', `${ADMIN}/sales`)
+        await expect.poll(() => sales().length).toBeGreaterThan(0)
+        const [first] = sales()
         expect(first.query.get('status')).toBe('CONFIRMED')
         expect(first.query.get('branchId')).toBeNull()
     })
