@@ -127,6 +127,7 @@ const SupplierProductForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <ProductSelect
+                                        ref={field.ref}
                                         inputId="productId"
                                         value={field.value}
                                         isDisabled={isEdit || isSubmitting}

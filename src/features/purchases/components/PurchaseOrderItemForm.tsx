@@ -140,6 +140,7 @@ const PurchaseOrderItemCreateForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <ProductSelect
+                                        ref={field.ref}
                                         inputId="productId"
                                         value={field.value}
                                         isDisabled={isSubmitting}
@@ -160,6 +161,7 @@ const PurchaseOrderItemCreateForm = ({
                                     control={control}
                                     render={({ field }) => (
                                         <Select
+                                            ref={field.ref}
                                             inputId="presentationId"
                                             options={presentationOptions}
                                             value={

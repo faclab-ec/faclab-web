@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import Dialog from '@/components/ui/Dialog'
 import Button from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
 import Table from '@/components/ui/Table'
 import { FormModal, DeleteConfirmDialog } from '@/components/shared'
 import { ActiveBadge } from '@/components/shared/StatusBadge'
 import { notifyError, notifySuccess } from '@shared/ui/notify'
+import { PRESENTATION_ERROR_MESSAGES } from '../model/errors'
+import { PRESENTATIONS_ANCHOR } from '../model/navigation'
 import { formatCurrency } from '@shared/lib/format'
 import { formatQuantity } from '@shared/lib/quantity'
 import { HiOutlinePencil, HiOutlineTrash, HiPlus } from 'react-icons/hi'
@@ -20,9 +22,8 @@ import { useCan } from '@/stores'
 
 const { Tr, Th, Td, THead, TBody } = Table
 
-interface ProductPresentationsDialogProps {
-    product: Product | null
-    onClose: () => void
+interface ProductPresentationsSectionProps {
+    product: Product
 }
 
 type Editing = { presentation: ProductPresentation | null } | null
@@ -30,17 +31,15 @@ type Editing = { presentation: ProductPresentation | null } | null
 /**
  * Las presentaciones de un producto (S5.2): su unidad base y las cajas, rollos
  * o paquetes en que se compra o se vende, cada una con su factor, su código de
- * barras y su precio.
+ * barras y su precio. Una sección de la página del producto (QA FQA-H-36).
  */
-export const ProductPresentationsDialog = ({
+export const ProductPresentationsSection = ({
     product,
-    onClose,
-}: ProductPresentationsDialogProps) => {
+}: ProductPresentationsSectionProps) => {
     const canWrite = useCan(PERMISSION.PRODUCT_WRITE)
-    const productId = product?.id ?? 0
-    const { data: presentations = [], isLoading } = useProductPresentations(
-        productId || undefined
-    )
+    const productId = product.id
+    const { data: presentations = [], isLoading } =
+        useProductPresentations(productId)
     const mutations = useProductPresentationMutations(productId)
     const [editing, setEditing] = useState<Editing>(null)
     const [deleting, setDeleting] = useState<ProductPresentation | null>(null)
@@ -59,18 +58,15 @@ export const ProductPresentationsDialog = ({
                   isActive: true,
               }
             : values
-        try {
-            if (current) {
-                await mutations.update.mutateAsync({ id: current.id, data })
-                notifySuccess('Presentación actualizada')
-            } else {
-                await mutations.create.mutateAsync(data)
-                notifySuccess('Presentación agregada')
-            }
-            setEditing(null)
-        } catch (error: unknown) {
-            notifyError(error, 'Error al guardar la presentación')
+        // The form shows what fails: a repeated name or barcode on its field
+        if (current) {
+            await mutations.update.mutateAsync({ id: current.id, data })
+            notifySuccess('Presentación actualizada')
+        } else {
+            await mutations.create.mutateAsync(data)
+            notifySuccess('Presentación agregada')
         }
+        setEditing(null)
     }
 
     const handleDelete = async () => {
@@ -80,28 +76,28 @@ export const ProductPresentationsDialog = ({
             notifySuccess('Presentación eliminada')
             setDeleting(null)
         } catch (error: unknown) {
-            notifyError(
-                error,
-                'No se pudo eliminar: si ya se usó en ventas o compras, desactívela'
-            )
+            notifyError(error, 'No se pudo eliminar la presentación', {
+                messages: PRESENTATION_ERROR_MESSAGES,
+            })
         }
     }
 
     return (
         <>
-            <Dialog
-                isOpen={!!product}
-                width={820}
-                contentLabel="Presentaciones"
-                onClose={onClose}
-                onRequestClose={onClose}
+            <Card
+                id={PRESENTATIONS_ANCHOR}
+                className="scroll-mt-20"
+                bodyClass="p-0"
+                role="region"
+                aria-label="Presentaciones y códigos de barras"
             >
-                <div className="flex items-center justify-between mb-4 pr-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                     <div>
-                        <h4>Presentaciones</h4>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {product?.name} · el stock se lleva en{' '}
-                            {product?.unitSymbol ?? 'unidades'}
+                        <h5>Presentaciones y códigos de barras</h5>
+                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            La unidad base y las cajas, rollos o paquetes en que
+                            se compra o se vende. El stock se lleva en{' '}
+                            {product.unitSymbol ?? 'unidades'}.
                         </p>
                     </div>
                     {canWrite && (
@@ -118,7 +114,7 @@ export const ProductPresentationsDialog = ({
                 {isLoading ? (
                     <div className="py-8 text-center">Cargando...</div>
                 ) : (
-                    <div className="max-h-[60vh] overflow-y-auto">
+                    <div className="overflow-x-auto">
                         <Table>
                             <THead>
                                 <Tr>
@@ -147,7 +143,7 @@ export const ProductPresentationsDialog = ({
                                         <Td>
                                             {formatQuantity(
                                                 p.factor,
-                                                product?.unitSymbol
+                                                product.unitSymbol
                                             )}
                                         </Td>
                                         <Td className="font-mono text-sm">
@@ -208,9 +204,9 @@ export const ProductPresentationsDialog = ({
                         </Table>
                     </div>
                 )}
-            </Dialog>
+            </Card>
 
-            {product && (
+            {canWrite && (
                 <FormModal
                     formId="product-presentation-form"
                     width={560}

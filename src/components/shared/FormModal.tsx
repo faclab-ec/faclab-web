@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Dialog from '@/components/ui/Dialog'
 import Button from '@/components/ui/Button'
+import FormErrorSummary from './FormErrorSummary'
 
 interface FormModalProps {
     isOpen: boolean
@@ -37,7 +38,8 @@ const FormModal = ({
             <div className="flex-1 max-h-[60vh] overflow-y-auto pr-1">
                 {children}
             </div>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+                {formId && <FormErrorSummary formId={formId} />}
                 <Button
                     type="button"
                     variant="plain"

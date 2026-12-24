@@ -11,13 +11,20 @@ import {
     type ProductPresentationFormValues,
 } from '../model/productPresentation.schema'
 import type { Product, ProductPresentation } from '../model/types'
+import {
+    PRESENTATION_ERROR_MESSAGES,
+    PRESENTATION_FIELD_ERRORS,
+} from '../model/errors'
+import { useFieldErrors } from '@shared/lib/fieldErrors'
+import { notifyError } from '@shared/ui/notify'
 
 interface ProductPresentationFormProps {
     formId: string
     product: Product
     presentation: ProductPresentation | null
     isSubmitting?: boolean
-    onSubmit: (data: ProductPresentationFormValues) => void
+    /** Rechaza si no se guardó: un nombre o código repetido queda en su campo */
+    onSubmit: (data: ProductPresentationFormValues) => Promise<void>
 }
 
 const emptyValues: DefaultValues<ProductPresentationFormValues> = {
@@ -63,11 +70,18 @@ export const ProductPresentationForm = ({
         register,
         handleSubmit,
         control,
+        setError,
+        setFocus,
         formState: { errors },
     } = useForm<ProductPresentationFormValues>({
         resolver: zodResolver(productPresentationSchema),
         defaultValues,
     })
+    const showFieldError = useFieldErrors(
+        { setError, setFocus },
+        PRESENTATION_FIELD_ERRORS,
+        isSubmitting
+    )
     const numberRegister = makeNumberRegister(register)
     const factor = useWatch({ control, name: 'factor' })
     const fixed = isSubmitting || isBase
@@ -77,14 +91,22 @@ export const ProductPresentationForm = ({
     return (
         <form
             id={formId}
-            onSubmit={handleSubmit((values) =>
-                onSubmit({
-                    ...values,
-                    barcode: values.barcode?.trim() || null,
-                    salePrice: values.salePrice ?? null,
-                    purchasePrice: values.purchasePrice ?? null,
-                })
-            )}
+            onSubmit={handleSubmit(async (values) => {
+                try {
+                    await onSubmit({
+                        ...values,
+                        barcode: values.barcode?.trim() || null,
+                        salePrice: values.salePrice ?? null,
+                        purchasePrice: values.purchasePrice ?? null,
+                    })
+                } catch (error: unknown) {
+                    if (!showFieldError(error)) {
+                        notifyError(error, 'Error al guardar la presentación', {
+                            messages: PRESENTATION_ERROR_MESSAGES,
+                        })
+                    }
+                }
+            })}
         >
             <FormContainer>
                 {isBase && (

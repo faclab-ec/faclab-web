@@ -140,6 +140,7 @@ const AdjustmentItemCreateForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <ProductSelect
+                                        ref={field.ref}
                                         inputId="productId"
                                         value={field.value}
                                         isDisabled={isSubmitting}

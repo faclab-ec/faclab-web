@@ -12,6 +12,7 @@ import type { UnitOfMeasure, UnitOfMeasureInput } from '../model/types'
 import type { UnitOfMeasureFormValues } from '../model/unitOfMeasure.schema'
 import { UnitOfMeasureForm } from '../components/UnitOfMeasureForm'
 import { notifySuccess, notifyError } from '@shared/ui/notify'
+import { UNIT_OF_MEASURE_ERROR_MESSAGES } from '../model/errors'
 import useCrudOperations from '@shared/hooks/useCrudOperations'
 import { FormModal, DeleteConfirmDialog } from '@/components/shared'
 import { PERMISSION } from '@/constants/permissions.constant'
@@ -37,28 +38,25 @@ const UnitsOfMeasureListPage = () => {
     const { create, update, delete: remove } = useUnitOfMeasureMutations()
     const isPending = create.isPending || update.isPending
 
+    // The form shows what fails: a repeated symbol on its field
     const handleFormSubmit = async (formData: UnitOfMeasureFormValues) => {
-        try {
-            if (crud.isEditOpen && crud.selectedItem) {
-                await update.mutateAsync({
-                    id: crud.selectedItem.id,
-                    data: formData as UnitOfMeasureInput,
-                })
-                notifySuccess(
-                    'Unidad actualizada',
-                    'La unidad de medida se actualizó correctamente'
-                )
-            } else {
-                await create.mutateAsync(formData as UnitOfMeasureInput)
-                notifySuccess(
-                    'Unidad creada',
-                    'La unidad de medida se creó correctamente'
-                )
-            }
-            crud.closeAll()
-        } catch (error: unknown) {
-            notifyError(error, 'Error al guardar la unidad de medida')
+        if (crud.isEditOpen && crud.selectedItem) {
+            await update.mutateAsync({
+                id: crud.selectedItem.id,
+                data: formData as UnitOfMeasureInput,
+            })
+            notifySuccess(
+                'Unidad actualizada',
+                'La unidad de medida se actualizó correctamente'
+            )
+        } else {
+            await create.mutateAsync(formData as UnitOfMeasureInput)
+            notifySuccess(
+                'Unidad creada',
+                'La unidad de medida se creó correctamente'
+            )
         }
+        crud.closeAll()
     }
 
     const handleDeleteConfirm = async () => {
@@ -71,7 +69,9 @@ const UnitsOfMeasureListPage = () => {
             )
             crud.closeAll()
         } catch (error: unknown) {
-            notifyError(error, 'Error al eliminar la unidad de medida')
+            notifyError(error, 'Error al eliminar la unidad de medida', {
+                messages: UNIT_OF_MEASURE_ERROR_MESSAGES,
+            })
         }
     }
 

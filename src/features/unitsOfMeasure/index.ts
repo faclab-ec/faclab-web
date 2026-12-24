@@ -15,4 +15,6 @@ export {
     useUnitOfMeasureMutations,
 } from './hooks/useUnitsOfMeasure'
 
+export { default as UnitOfMeasureSelect } from './components/UnitOfMeasureSelect'
+
 export { unitsOfMeasureRoutes } from './routes'

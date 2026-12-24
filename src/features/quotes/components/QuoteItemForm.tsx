@@ -100,6 +100,7 @@ export const QuoteItemCreateForm = ({
                             control={control}
                             render={({ field }) => (
                                 <ProductSelect
+                                    ref={field.ref}
                                     inputId="quoteItem-productId"
                                     value={field.value}
                                     isDisabled={isSubmitting}
@@ -123,6 +124,7 @@ export const QuoteItemCreateForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <Select
+                                        ref={field.ref}
                                         inputId="quoteItem-presentationId"
                                         options={presentationOptions}
                                         value={

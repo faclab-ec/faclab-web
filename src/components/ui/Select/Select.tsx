@@ -145,7 +145,8 @@ function Select<
     const twColor: Record<string, string> = theme`colors`
     const twHeight = theme`height`
 
-    let isInvalid = false
+    // Inside a FormItem with an error it says so, like Input (QA FQA-H-36)
+    let isInvalid = !!formItem?.invalid
 
     if (!isEmpty(form)) {
         const { touched, errors } = form
@@ -177,6 +178,11 @@ function Select<
         <Component<Option, IsMulti, Group>
             ref={ref}
             inputId={formItem?.controlId}
+            aria-invalid={isInvalid || undefined}
+            aria-required={formItem?.required || undefined}
+            aria-errormessage={
+                isInvalid && formItem ? formItem.errorId : undefined
+            }
             className={selectClass}
             classNamePrefix={'select'}
             styles={{

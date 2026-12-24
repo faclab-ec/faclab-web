@@ -9,12 +9,19 @@ import {
     type UnitOfMeasureFormValues,
 } from '../model/unitOfMeasure.schema'
 import type { UnitOfMeasure } from '../model/types'
+import {
+    UNIT_OF_MEASURE_ERROR_MESSAGES,
+    UNIT_OF_MEASURE_FIELD_ERRORS,
+} from '../model/errors'
+import { useFieldErrors } from '@shared/lib/fieldErrors'
+import { notifyError } from '@shared/ui/notify'
 
 interface UnitOfMeasureFormProps {
     formId: string
     unitOfMeasure: UnitOfMeasure | null
     isSubmitting?: boolean
-    onSubmit: (data: UnitOfMeasureFormValues) => void
+    /** Rechaza si no se guardó: un símbolo repetido queda sobre su campo */
+    onSubmit: (data: UnitOfMeasureFormValues) => Promise<void>
 }
 
 const emptyValues: UnitOfMeasureFormValues = {
@@ -45,15 +52,34 @@ export const UnitOfMeasureForm = ({
         register,
         handleSubmit,
         control,
+        setError,
+        setFocus,
         formState: { errors },
     } = useForm<UnitOfMeasureFormValues>({
         resolver: zodResolver(unitOfMeasureSchema),
         defaultValues,
     })
+    const showFieldError = useFieldErrors(
+        { setError, setFocus },
+        UNIT_OF_MEASURE_FIELD_ERRORS,
+        isSubmitting
+    )
     const numberRegister = makeNumberRegister(register)
 
+    const submit = handleSubmit(async (values) => {
+        try {
+            await onSubmit(values)
+        } catch (error: unknown) {
+            if (!showFieldError(error)) {
+                notifyError(error, 'Error al guardar la unidad de medida', {
+                    messages: UNIT_OF_MEASURE_ERROR_MESSAGES,
+                })
+            }
+        }
+    })
+
     return (
-        <form id={formId} onSubmit={handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={submit}>
             <FormContainer>
                 <FormItem
                     asterisk
