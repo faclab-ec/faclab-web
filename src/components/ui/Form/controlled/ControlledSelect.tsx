@@ -37,6 +37,7 @@ const ControlledSelect = <
         control={control}
         render={({ field }) => (
             <Select<Option>
+                ref={field.ref}
                 options={options as unknown as Option[]}
                 value={options.find((opt) => opt.value === field.value) ?? null}
                 onChange={(option) => field.onChange(option?.value ?? null)}

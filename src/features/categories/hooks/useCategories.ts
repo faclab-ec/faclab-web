@@ -5,12 +5,12 @@ import {
     keepPreviousData,
 } from '@tanstack/react-query'
 import * as api from '../api/client'
-import type { PaginationParams } from '@/@types/api'
+import type { CategoryListParams } from '../model/types'
 import type { CategoryFormValues } from '../model/category.schema'
 
 const KEY = ['categories'] as const
 
-export const useCategoriesList = (params?: PaginationParams) =>
+export const useCategoriesList = (params?: CategoryListParams) =>
     useQuery({
         queryKey: [...KEY, params],
         queryFn: async () => {

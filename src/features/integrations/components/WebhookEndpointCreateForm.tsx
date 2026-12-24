@@ -116,6 +116,7 @@ const WebhookEndpointCreateForm = ({
                         control={control}
                         render={({ field }) => (
                             <Select
+                                ref={field.ref}
                                 inputId="webhook-owner"
                                 isDisabled={isSubmitting}
                                 options={ownerOptions}

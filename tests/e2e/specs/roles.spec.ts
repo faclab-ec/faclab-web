@@ -61,7 +61,7 @@ test.describe('Cada rol ve solo lo que puede hacer (FQA-H-20)', () => {
             path: '/catalog/products',
             row: 'Tablero MDF 15mm',
             create: 'Nuevo Producto',
-            reads: 'Presentaciones de Tablero MDF 15mm',
+            reads: 'Ver Tablero MDF 15mm',
         },
         {
             path: '/catalog/units-of-measure',
@@ -125,20 +125,31 @@ test.describe('Cada rol ve solo lo que puede hacer (FQA-H-20)', () => {
         })
     }
 
-    test('Consulta abre las presentaciones sin poder cambiarlas', async ({
+    test('Consulta abre el producto y sus presentaciones sin poder cambiarlos', async ({
         page,
         signIn,
     }) => {
         await signIn({ role: ROLE.VIEWER, username: 'consulta' })
         await page.goto('/catalog/products')
         await page
-            .getByRole('button', { name: 'Presentaciones de Tablero MDF 15mm' })
+            .getByRole('button', { name: 'Acciones de Tablero MDF 15mm' })
+            .click()
+        await page
+            .getByRole('menuitem', {
+                name: 'Presentaciones y códigos de barras',
+            })
             .click()
 
-        const dialog = page.getByRole('dialog', { name: 'Presentaciones' })
-        await expect(dialog.getByText('(base)')).toBeVisible()
+        const section = page.getByRole('region', {
+            name: 'Presentaciones y códigos de barras',
+        })
+        await expect(section.getByText('(base)')).toBeVisible()
+        await expect(page.getByLabel('SKU')).toBeDisabled()
         await expect(
-            dialog.getByRole('button', { name: WRITE_BUTTON })
+            page.getByRole('button', { name: WRITE_BUTTON })
+        ).toHaveCount(0)
+        await expect(
+            page.getByRole('button', { name: 'Guardar', exact: true })
         ).toHaveCount(0)
     })
 

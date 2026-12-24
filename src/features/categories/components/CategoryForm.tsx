@@ -7,12 +7,16 @@ import {
     type CategoryFormValues,
 } from '../model/category.schema'
 import type { Category } from '../model/types'
+import { CATEGORY_ERROR_MESSAGES, CATEGORY_FIELD_ERRORS } from '../model/errors'
+import { useFieldErrors } from '@shared/lib/fieldErrors'
+import { notifyError } from '@shared/ui/notify'
 
 interface CategoryFormProps {
     formId: string
     category?: Category | null
     isSubmitting?: boolean
-    onSubmit: (data: CategoryFormValues) => void
+    /** Rechaza si no se guardó: un nombre repetido queda sobre su campo */
+    onSubmit: (data: CategoryFormValues) => Promise<void>
 }
 
 export const CategoryForm = ({
@@ -24,6 +28,8 @@ export const CategoryForm = ({
     const {
         register,
         handleSubmit,
+        setError,
+        setFocus,
         formState: { errors },
     } = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
@@ -32,9 +38,26 @@ export const CategoryForm = ({
             description: category?.description ?? '',
         },
     })
+    const showFieldError = useFieldErrors(
+        { setError, setFocus },
+        CATEGORY_FIELD_ERRORS,
+        isSubmitting
+    )
+
+    const submit = handleSubmit(async (values) => {
+        try {
+            await onSubmit(values)
+        } catch (error: unknown) {
+            if (!showFieldError(error)) {
+                notifyError(error, 'Error al guardar la categoría', {
+                    messages: CATEGORY_ERROR_MESSAGES,
+                })
+            }
+        }
+    })
 
     return (
-        <form id={formId} onSubmit={handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={submit}>
             <FormContainer>
                 <FormItem
                     asterisk

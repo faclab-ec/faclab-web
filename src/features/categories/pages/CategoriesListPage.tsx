@@ -9,6 +9,7 @@ import { FormModal, DeleteConfirmDialog } from '@/components/shared'
 import { CategoryForm } from '../components/CategoryForm'
 import type { Category } from '../model/types'
 import type { CategoryFormValues } from '../model/category.schema'
+import { categoryDeleteMessages } from '../model/errors'
 import { HiOutlinePencil, HiOutlineTrash, HiPlus } from 'react-icons/hi'
 import { PERMISSION } from '@/constants/permissions.constant'
 import { useCan } from '@/stores'
@@ -33,28 +34,22 @@ const CategoriesListPage = () => {
     const { create, update, delete: remove } = useCategoryMutations()
     const isPending = create.isPending || update.isPending
 
+    // The form shows what fails: a repeated name on its field
     const handleFormSubmit = async (formData: CategoryFormValues) => {
-        try {
-            if (crud.isEditOpen && crud.selectedItem) {
-                await update.mutateAsync({
-                    id: crud.selectedItem.id,
-                    data: formData,
-                })
-                notifySuccess(
-                    'Categoría actualizada',
-                    'La categoría se actualizó correctamente'
-                )
-            } else {
-                await create.mutateAsync(formData)
-                notifySuccess(
-                    'Categoría creada',
-                    'La categoría se creó correctamente'
-                )
-            }
-            crud.closeAll()
-        } catch (error: unknown) {
-            notifyError(error, 'Error al guardar la categoría')
+        if (crud.isEditOpen && crud.selectedItem) {
+            await update.mutateAsync({
+                id: crud.selectedItem.id,
+                data: formData,
+            })
+            notifySuccess(
+                'Categoría actualizada',
+                'La categoría se actualizó correctamente'
+            )
+        } else {
+            await create.mutateAsync(formData)
+            notifySuccess('Categoría creada', 'La categoría se creó correctamente')
         }
+        crud.closeAll()
     }
 
     const handleDeleteConfirm = async () => {
@@ -67,7 +62,9 @@ const CategoriesListPage = () => {
             )
             crud.closeAll()
         } catch (error: unknown) {
-            notifyError(error, 'Error al eliminar la categoría')
+            notifyError(error, 'Error al eliminar la categoría', {
+                messages: categoryDeleteMessages(error),
+            })
         }
     }
 

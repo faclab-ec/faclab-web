@@ -100,6 +100,7 @@ const PurchaseOrderForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <SupplierSelect
+                                        ref={field.ref}
                                         activeOnly
                                         inputId="supplierId"
                                         value={field.value}

@@ -4,7 +4,15 @@ import type {
     ProductPresentation,
 } from '@/features/products/model/types'
 import type { UnitOfMeasure } from '@/features/unitsOfMeasure/model/types'
-import { ADMIN, created, ok, paginated, type MockApi } from '../support/mockApi'
+import {
+    ADMIN,
+    apiError,
+    created,
+    noContent,
+    ok,
+    paginated,
+    type MockApi,
+} from '../support/mockApi'
 
 export const categories = (): Category[] => [
     { id: 1, name: 'Tableros', description: 'MDF, melamina y aglomerado' },
@@ -16,7 +24,25 @@ export const unitsOfMeasure = (): UnitOfMeasure[] => [
     { id: 2, name: 'Metro', symbol: 'm', isActive: true, decimals: 2 },
 ]
 
-export const buildProduct = (overrides: Partial<Product> = {}): Product => ({
+const categoryNameOf = (id: number | null | undefined) =>
+    categories().find((category) => category.id === id)?.name ?? null
+
+/** What the core's search does: part of the text, whatever its case */
+const matches = (search: string | null, ...texts: string[]) =>
+    !search ||
+    texts.some((text) => text.toLowerCase().includes(search.toLowerCase()))
+
+export const buildProduct = (overrides: Partial<Product> = {}): Product => {
+    const product = productDefaults(overrides)
+    // The list carries the name of the category (QA FQA-H-37)
+    return {
+        ...product,
+        categoryName:
+            overrides.categoryName ?? categoryNameOf(product.categoryId),
+    }
+}
+
+const productDefaults = (overrides: Partial<Product>): Product => ({
     id: 1,
     name: 'Tablero MDF 15mm',
     sku: 'TAB-MDF-15',
@@ -87,10 +113,26 @@ export const mockCatalog = (
     const rows = [...seed]
 
     api.get(`${ADMIN}/categories`, ({ query }) =>
-        paginated(categories(), query)
+        paginated(
+            categories().filter((category) =>
+                matches(query.get('search'), category.name)
+            ),
+            query
+        )
+    )
+    api.get(`${ADMIN}/categories/:id`, ({ params }) =>
+        ok(categories().find((category) => category.id === Number(params.id)))
     )
     api.get(`${ADMIN}/units-of-measure`, ({ query }) =>
-        paginated(unitsOfMeasure(), query)
+        paginated(
+            unitsOfMeasure().filter((unit) =>
+                matches(query.get('search'), unit.name, unit.symbol)
+            ),
+            query
+        )
+    )
+    api.get(`${ADMIN}/units-of-measure/:id`, ({ params }) =>
+        ok(unitsOfMeasure().find((unit) => unit.id === Number(params.id)))
     )
     api.get(`${ADMIN}/products`, ({ query }) => {
         const search = query.get('search')?.toLowerCase()
@@ -113,10 +155,24 @@ export const mockCatalog = (
         rows.unshift(product)
         return created(product)
     })
+    api.get(`${ADMIN}/products/:id`, ({ params }) => {
+        const product = rows.find((row) => row.id === Number(params.id))
+        return product
+            ? ok(product)
+            : apiError(404, 'NOT_FOUND', `Product ${params.id} not found`)
+    })
     api.put(`${ADMIN}/products/:id`, ({ params, body }) => {
         const product = rows.find((row) => row.id === Number(params.id))!
         Object.assign(product, body)
+        product.categoryName = categoryNameOf(product.categoryId)
         return ok(product)
+    })
+    api.delete(`${ADMIN}/products/:id`, ({ params }) => {
+        rows.splice(
+            rows.findIndex((row) => row.id === Number(params.id)),
+            1
+        )
+        return noContent()
     })
 
     // Presentations (S5.2): the base one plus what each test adds
