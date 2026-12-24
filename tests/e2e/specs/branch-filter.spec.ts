@@ -1,14 +1,21 @@
 import type { Page } from '@playwright/test'
 import { ROLE } from '@/constants/roles.constant'
 import { test, expect } from '../support/test'
-import { ADMIN, POS, ok, paginated, type MockApi } from '../support/mockApi'
+import {
+    ADMIN,
+    INVOICING,
+    POS,
+    ok,
+    paginated,
+    type MockApi,
+} from '../support/mockApi'
 import { MAIN_BRANCH, SECOND_BRANCH } from '../support/session'
 import { mockEmptyBackend } from '../fixtures/backend'
 import { dashboard, emptyDailyReport } from '../fixtures/dashboard'
 import { buildBranch, buildTerminal } from '../fixtures/organization'
 import { openShift, posTerminal } from '../fixtures/pos'
 import { buildQuote } from '../fixtures/quotes'
-import { buildSale } from '../fixtures/sales'
+import { buildDiscrepancy, buildSale } from '../fixtures/sales'
 
 /** FQA-H-23: de qué sucursal son los datos de cada pantalla */
 const BRANCHES = [MAIN_BRANCH, SECOND_BRANCH]
@@ -23,6 +30,12 @@ const SCREENS = [
     },
     { path: '/sales', heading: 'Ventas', endpoint: `${ADMIN}/sales` },
     { path: '/quotes', heading: 'Cotizaciones', endpoint: `${ADMIN}/quotes` },
+    // QA FQA-H-30
+    {
+        path: '/sales/attention',
+        heading: 'Ventas que requieren atención',
+        endpoint: `${ADMIN}/invoice-discrepancies`,
+    },
 ]
 
 /** El `branchId` de la última petición; null si pidió todas */
@@ -194,6 +207,26 @@ test.describe('Filtro por sucursal', () => {
         await page.goto('/quotes')
         await filterBy(page, 'Todas')
         await expect(row('COT-001-000001')).toContainText('001 · Matriz')
+
+        // QA FQA-H-30: también las ventas que requieren atención
+        api.get(`${ADMIN}/invoice-discrepancies`, ({ query }) =>
+            paginated(
+                [
+                    buildDiscrepancy({
+                        sale: { ...buildDiscrepancy().sale!, branchId: 2 },
+                    }),
+                ],
+                query
+            )
+        )
+        api.get(`${INVOICING}/invoices/by-sale/:saleId`, () => ok([]))
+        await page.goto('/sales/attention')
+        await expect(branchColumn).toHaveCount(0)
+        await filterBy(page, 'Todas')
+        await expect(row('V-001-000501')).toContainText('002 · Sucursal Norte')
+        await page.getByRole('tab', { name: 'Rechazadas por el SRI' }).click()
+        await expect.poll(() => lastBranch(api, `${ADMIN}/sales`)).toBeNull()
+        await expect(row('V-001-000501')).toContainText('002 · Sucursal Norte')
     })
 
     test('un cajero ve el nombre de las cajas de su sucursal sin leer la empresa', async ({

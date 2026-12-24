@@ -66,6 +66,9 @@ export async function getInvoiceDiscrepancies(params?: DiscrepancyQueryParams) {
     const queryParams = new URLSearchParams()
     if (params?.status) queryParams.append('status', params.status)
     if (params?.kind) queryParams.append('kind', params.kind)
+    if (params?.branchId) {
+        queryParams.append('branchId', params.branchId.toString())
+    }
     if (params?.limit !== undefined)
         queryParams.append('limit', params.limit.toString())
     if (params?.offset !== undefined)

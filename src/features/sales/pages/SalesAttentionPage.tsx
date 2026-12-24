@@ -9,6 +9,12 @@ import StatusBadge from '@/components/shared/StatusBadge'
 import LabeledField from '@/components/shared/LabeledField'
 import PageHeader from '@/components/shared/PageHeader'
 import { HiOutlineEye } from 'react-icons/hi'
+import {
+    BranchFilter,
+    useBranchFilter,
+    useBranchNames,
+    type BranchFilterState,
+} from '@features/organization'
 import { formatCurrency, formatDatetime } from '@shared/lib/format'
 import { notifyError, notifySuccess } from '@shared/ui/notify'
 import { useCan } from '@/stores'
@@ -42,20 +48,36 @@ const PAGE_SIZE = 20
 const saleLabel = (id: number, number: string | null | undefined) =>
     number ?? `#${id}`
 
+/**
+ * La página de una lista que vuelve a la primera al cambiar de sucursal, sin
+ * pedir antes la página de la sucursal anterior
+ */
+const usePageInBranch = (branchId: number | null) => {
+    const [page, setPage] = useState({ branchId, index: 1 })
+    const pageIndex = page.branchId === branchId ? page.index : 1
+    return [pageIndex, (index: number) => setPage({ branchId, index })] as const
+}
+
 /** Desde cuándo la venta espera el resultado de su factura */
 const waitingSince = (discrepancy: InvoiceDiscrepancy) =>
     discrepancy.sale?.invoiceRequestedAt ?? discrepancy.sale?.saleDate ?? null
 
-const DiscrepanciesTab = () => {
+interface TabProps {
+    branch: BranchFilterState
+}
+
+const DiscrepanciesTab = ({ branch }: TabProps) => {
     const navigate = useNavigate()
     const canWrite = useCan('sale:write')
+    const branchName = useBranchNames()
     const [status, setStatus] = useState<DiscrepancyStatus>('open')
-    const [pageIndex, setPageIndex] = useState(1)
+    const [pageIndex, setPageIndex] = usePageInBranch(branch.branchId)
     const [reviewing, setReviewing] = useState<InvoiceDiscrepancy | null>(null)
     const [crediting, setCrediting] = useState<InvoiceDiscrepancy | null>(null)
 
     const { data, isLoading, error, refetch } = useInvoiceDiscrepancies({
         status,
+        branchId: branch.branchId ?? undefined,
         limit: PAGE_SIZE,
         offset: (pageIndex - 1) * PAGE_SIZE,
     })
@@ -80,6 +102,17 @@ const DiscrepanciesTab = () => {
                 )
             },
         },
+        // Con una sucursal elegida, la dice el filtro
+        ...(branch.showsAll
+            ? [
+                  {
+                      header: 'Sucursal',
+                      id: 'branch',
+                      cell: (props) =>
+                          branchName(props.row.original.sale?.branchId ?? null),
+                  } satisfies ColumnDef<InvoiceDiscrepancy>,
+              ]
+            : []),
         {
             header: 'Discrepancia',
             id: 'kind',
@@ -163,7 +196,8 @@ const DiscrepanciesTab = () => {
 
     return (
         <>
-            <div className="mb-4 max-w-xs">
+            <div className="mb-4 grid max-w-2xl grid-cols-1 gap-4 md:grid-cols-2">
+                <BranchFilter {...branch} />
                 <LabeledField label="Estado">
                     <Select
                         options={statusOptions}
@@ -196,14 +230,16 @@ const DiscrepanciesTab = () => {
     )
 }
 
-const RejectedTab = () => {
+const RejectedTab = ({ branch }: TabProps) => {
     const navigate = useNavigate()
     const canWrite = useCan('sale:write')
-    const [pageIndex, setPageIndex] = useState(1)
+    const branchName = useBranchNames()
+    const [pageIndex, setPageIndex] = usePageInBranch(branch.branchId)
     const requestInvoice = useRequestInvoice()
     const { data, isLoading, error, refetch } = useSalesList({
         status: 'CONFIRMED',
         invoiceStatus: 'REJECTED',
+        branchId: branch.branchId ?? undefined,
         limit: PAGE_SIZE,
         offset: (pageIndex - 1) * PAGE_SIZE,
     })
@@ -235,6 +271,15 @@ const RejectedTab = () => {
                 </span>
             ),
         },
+        ...(branch.showsAll
+            ? [
+                  {
+                      header: 'Sucursal',
+                      id: 'branch',
+                      cell: (props) => branchName(props.row.original.branchId),
+                  } satisfies ColumnDef<Sale>,
+              ]
+            : []),
         {
             header: 'Cliente',
             id: 'customer',
@@ -293,6 +338,9 @@ const RejectedTab = () => {
 
     return (
         <>
+            <div className="mb-4 max-w-xs empty:hidden">
+                <BranchFilter {...branch} />
+            </div>
             <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
                 Corrige los datos (por ejemplo, la identificación del cliente) y
                 reenvía la venta para emitir una factura nueva, o anúlala.
@@ -312,31 +360,35 @@ const RejectedTab = () => {
 
 /**
  * Ventas cuya factura necesita a alguien (S4.3): las discrepancias que abre la
- * conciliación del core y las ventas que el SRI rechazó
+ * conciliación del core y las ventas que el SRI rechazó. Las de la sucursal de
+ * la cabecera, o las de todas las que el usuario puede ver (QA FQA-H-30).
  */
-const SalesAttentionPage = () => (
-    <>
-        <PageHeader
-            title="Ventas que requieren atención"
-            description="Ventas confirmadas que siguen sin resultado de facturación, facturas autorizadas de ventas anuladas y facturas rechazadas por el SRI"
-        />
-        <Card>
-            <Tabs defaultValue="discrepancies">
-                <TabList>
-                    <TabNav value="discrepancies">Discrepancias</TabNav>
-                    <TabNav value="rejected">Rechazadas por el SRI</TabNav>
-                </TabList>
-                <div className="mt-4">
-                    <TabContent value="discrepancies">
-                        <DiscrepanciesTab />
-                    </TabContent>
-                    <TabContent value="rejected">
-                        <RejectedTab />
-                    </TabContent>
-                </div>
-            </Tabs>
-        </Card>
-    </>
-)
+const SalesAttentionPage = () => {
+    const branch = useBranchFilter()
+    return (
+        <>
+            <PageHeader
+                title="Ventas que requieren atención"
+                description="Ventas confirmadas que siguen sin resultado de facturación, facturas autorizadas de ventas anuladas y facturas rechazadas por el SRI"
+            />
+            <Card>
+                <Tabs defaultValue="discrepancies">
+                    <TabList>
+                        <TabNav value="discrepancies">Discrepancias</TabNav>
+                        <TabNav value="rejected">Rechazadas por el SRI</TabNav>
+                    </TabList>
+                    <div className="mt-4">
+                        <TabContent value="discrepancies">
+                            <DiscrepanciesTab branch={branch} />
+                        </TabContent>
+                        <TabContent value="rejected">
+                            <RejectedTab branch={branch} />
+                        </TabContent>
+                    </div>
+                </Tabs>
+            </Card>
+        </>
+    )
+}
 
 export default SalesAttentionPage

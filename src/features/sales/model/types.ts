@@ -201,6 +201,8 @@ export interface InvoiceDiscrepancy {
 }
 
 export interface DiscrepancyQueryParams {
+    /** The sale's branch (QA FQA-H-30); none: every branch the user may enter */
+    branchId?: number
     status?: DiscrepancyStatus
     kind?: DiscrepancyKind
     limit?: number
