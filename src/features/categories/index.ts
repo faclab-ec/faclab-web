@@ -11,4 +11,6 @@ export {
     useCategoryMutations,
 } from './hooks/useCategories'
 
+export { default as CategorySelect } from './components/CategorySelect'
+
 export { categoriesRoutes } from './routes'

@@ -21,4 +21,6 @@ export type UnitOfMeasureInput = {
 
 export type UnitOfMeasureListParams = PaginationParams & {
     isActive?: boolean
+    /** Part of the name or the symbol, whatever its case (QA FQA-H-37) */
+    search?: string
 }

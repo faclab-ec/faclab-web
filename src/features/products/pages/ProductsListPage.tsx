@@ -1,42 +1,78 @@
-import { useState, useMemo } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import DataTable, { ColumnDef } from '@/components/shared/DataTable'
 import Card from '@/components/ui/Card'
 import PageHeader from '@/components/shared/PageHeader'
 import Button from '@/components/ui/Button'
 import { useProductsList, useProductMutations } from '../hooks/useProducts'
 import { notifySuccess, notifyError } from '@shared/ui/notify'
-import { useCategoriesList } from '@features/categories'
-import { useUnitsOfMeasureList } from '@features/unitsOfMeasure'
-import useCrudOperations from '@shared/hooks/useCrudOperations'
+import { CategorySelect } from '@features/categories'
 import { useDebouncedValue } from '@shared/hooks/useDebouncedValue'
 import ListSearchInput from '@shared/ui/ListSearchInput'
-import { FormModal, DeleteConfirmDialog } from '@/components/shared'
-import type { Product, ProductInput } from '../model/types'
-import { ProductForm } from '../components/ProductForm'
-import { ProductPresentationsDialog } from '../components/ProductPresentationsDialog'
-import Select from '@/components/ui/Select'
+import { DeleteConfirmDialog } from '@/components/shared'
+import type { Product } from '../model/types'
+import ProductActions, { type ProductAction } from '../components/ProductActions'
+import { PRODUCT_ERROR_MESSAGES } from '../model/errors'
 import {
-    HiOutlineCube,
-    HiOutlinePencil,
-    HiOutlineTrash,
-    HiPlus,
-} from 'react-icons/hi'
+    PRESENTATIONS_ANCHOR,
+    PRODUCTS_PATH,
+    type ProductPageState,
+} from '../model/navigation'
+import { HiPlus } from 'react-icons/hi'
 import StatusBadge, { ActiveBadge } from '@/components/shared/StatusBadge'
 import { formatCurrency } from '@shared/lib/format'
+import { TAX_CODE_LABELS } from '@/constants/tax.constant'
 import { PERMISSION } from '@/constants/permissions.constant'
 import { useCan } from '@/stores'
 
+const DEFAULT_PAGE_SIZE = 10
+
+const positive = (value: string | null, fallback: number) => {
+    const number = Number(value)
+    return Number.isInteger(number) && number > 0 ? number : fallback
+}
+
+/** Presentaciones además de la base: cajas, rollos, paquetes */
+const extraPresentations = (product: Product) =>
+    (product.presentations ?? []).filter((p) => !p.isBase).length
+
 const ProductsListPage = () => {
     const canWrite = useCan(PERMISSION.PRODUCT_WRITE)
-    const crud = useCrudOperations<Product>()
-    const [filterCategoryId, setFilterCategoryId] = useState<
-        number | undefined
-    >(undefined)
-    const [search, setSearch] = useState('')
-    // Product whose presentations (boxes, rolls) are being managed
-    const [presentationsOf, setPresentationsOf] = useState<Product | null>(null)
+    const navigate = useNavigate()
+    const location = useLocation()
+    // Búsqueda, filtro y página en la URL: al volver de un producto siguen ahí
+    const [params, setParams] = useSearchParams()
+    const query = params.get('q') ?? ''
+    const categoryId = positive(params.get('category'), 0) || undefined
+    const pageIndex = positive(params.get('page'), 1)
+    const pageSize = positive(params.get('size'), DEFAULT_PAGE_SIZE)
+
+    const [search, setSearch] = useState(query)
     const searchTerm = useDebouncedValue(search.trim())
-    const offset = (crud.pageIndex - 1) * crud.pageSize
+    const [deleting, setDeleting] = useState<Product | null>(null)
+
+    const update = (changes: Record<string, string | number | undefined>) =>
+        setParams(
+            (current) => {
+                const next = new URLSearchParams(current)
+                Object.entries(changes).forEach(([key, value]) => {
+                    if (value === undefined || value === '') next.delete(key)
+                    else next.set(key, String(value))
+                })
+                if (next.get('page') === '1') next.delete('page')
+                if (next.get('size') === String(DEFAULT_PAGE_SIZE)) {
+                    next.delete('size')
+                }
+                return next
+            },
+            { replace: true }
+        )
+
+    // Lo escrito pasa a la URL al dejar de escribir, desde la primera página
+    useEffect(() => {
+        if (searchTerm !== query) update({ q: searchTerm, page: 1 })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchTerm])
 
     const {
         data,
@@ -44,134 +80,92 @@ const ProductsListPage = () => {
         error: listError,
         refetch,
     } = useProductsList({
-        limit: crud.pageSize,
-        offset,
-        categoryId: filterCategoryId,
-        search: searchTerm || undefined,
+        limit: pageSize,
+        offset: (pageIndex - 1) * pageSize,
+        categoryId,
+        search: query || undefined,
     })
     const items = data?.items ?? []
     const total = data?.pagination?.total ?? 0
+    const { delete: deleteProduct } = useProductMutations()
 
-    const { data: categoriesData } = useCategoriesList()
-    const { data: unitsData } = useUnitsOfMeasureList()
-    const {
-        create: createProduct,
-        update: updateProduct,
-        delete: deleteProduct,
-    } = useProductMutations()
-    const isPending = createProduct.isPending || updateProduct.isPending
+    const state: ProductPageState = { listSearch: location.search }
+    const open = (path: string) => navigate(path, { state })
 
-    const categoryMap = useMemo(() => {
-        const categories = categoriesData?.items ?? []
-        const map = new Map<number, string>()
-        categories.forEach((cat) => map.set(cat.id, cat.name))
-        return map
-    }, [categoriesData])
-
-    const categoryFilterOptions = useMemo(() => {
-        const categories = categoriesData?.items ?? []
-        return categories.map((cat) => ({
-            value: cat.id,
-            label: cat.name,
-        }))
-    }, [categoriesData])
-
-    const unitMap = useMemo(() => {
-        const unitsOfMeasure = unitsData?.items ?? []
-        const map = new Map<number, string>()
-        unitsOfMeasure.forEach((u) => map.set(u.id, u.symbol))
-        return map
-    }, [unitsData])
-
-    const handleFormSubmit = async (formData: ProductInput) => {
-        try {
-            if (crud.isEditOpen && crud.selectedItem) {
-                await updateProduct.mutateAsync({
-                    id: crud.selectedItem.id,
-                    data: formData,
-                })
-                notifySuccess(
-                    'Producto actualizado',
-                    'El producto se actualizó correctamente'
-                )
-            } else {
-                await createProduct.mutateAsync(formData)
-                notifySuccess(
-                    'Producto creado',
-                    'El producto se creó correctamente'
-                )
-            }
-            crud.closeAll()
-        } catch (error: unknown) {
-            notifyError(error, 'Error al guardar el producto')
+    const handleAction = (action: ProductAction, product: Product) => {
+        if (action === 'open') open(`${PRODUCTS_PATH}/${product.id}`)
+        if (action === 'presentations') {
+            open(`${PRODUCTS_PATH}/${product.id}#${PRESENTATIONS_ANCHOR}`)
         }
+        if (action === 'delete') setDeleting(product)
     }
 
     const handleDeleteConfirm = async () => {
-        if (!crud.selectedItem) return
+        if (!deleting) return
         try {
-            await deleteProduct.mutateAsync(crud.selectedItem.id)
+            await deleteProduct.mutateAsync(deleting.id)
             notifySuccess(
                 'Producto eliminado',
                 'El producto se eliminó correctamente'
             )
-            crud.closeAll()
+            setDeleting(null)
         } catch (error: unknown) {
-            notifyError(error, 'Error al eliminar el producto')
+            notifyError(error, 'Error al eliminar el producto', {
+                messages: PRODUCT_ERROR_MESSAGES,
+            })
         }
     }
 
     const columns: ColumnDef<Product>[] = [
         {
-            header: 'ID',
-            accessorKey: 'id',
-            cell: (props) => (
-                <span className="font-medium">#{props.row.original.id}</span>
-            ),
-        },
-        {
-            header: 'SKU',
-            accessorKey: 'sku',
-            cell: (props) => (
-                <span className="font-mono text-sm">
-                    {props.row.original.sku}
-                </span>
-            ),
-        },
-        {
             header: 'Producto',
             accessorKey: 'name',
             cell: (props) => (
-                <span className="font-semibold">{props.row.original.name}</span>
+                <div className="min-w-[12rem]">
+                    <span className="font-semibold">
+                        {props.row.original.name}
+                    </span>
+                    <span className="block font-mono text-xs text-gray-500 dark:text-gray-400">
+                        {props.row.original.sku}
+                    </span>
+                </div>
             ),
         },
         {
             header: 'Categoría',
-            accessorKey: 'categoryId',
-            cell: (props) => {
-                const categoryName = props.row.original.categoryId
-                    ? categoryMap.get(props.row.original.categoryId)
-                    : null
-                return categoryName ? (
-                    <StatusBadge tone="info">{categoryName}</StatusBadge>
+            accessorKey: 'categoryName',
+            cell: (props) =>
+                props.row.original.categoryName ? (
+                    <StatusBadge tone="info">
+                        {props.row.original.categoryName}
+                    </StatusBadge>
                 ) : (
                     <span className="text-gray-400">Sin categoría</span>
-                )
-            },
+                ),
         },
         {
             header: 'Unidad',
             accessorKey: 'unitOfMeasureId',
             cell: (props) => {
-                const unitSymbol =
-                    props.row.original.unitSymbol ??
-                    unitMap.get(props.row.original.unitOfMeasureId)
-                return unitSymbol ? (
-                    <span className="font-mono text-sm px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded">
-                        {unitSymbol}
-                    </span>
-                ) : (
-                    <span className="text-gray-400">-</span>
+                const { unitSymbol } = props.row.original
+                const extra = extraPresentations(props.row.original)
+                return (
+                    <div>
+                        {unitSymbol ? (
+                            <span className="rounded bg-gray-100 px-2 py-1 font-mono text-sm dark:bg-gray-700">
+                                {unitSymbol}
+                            </span>
+                        ) : (
+                            <span className="text-gray-400">-</span>
+                        )}
+                        {extra > 0 && (
+                            <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                                {extra === 1
+                                    ? '+1 presentación'
+                                    : `+${extra} presentaciones`}
+                            </span>
+                        )}
+                    </div>
                 )
             },
         },
@@ -188,6 +182,17 @@ const ProductsListPage = () => {
                 ),
         },
         {
+            // La tarifa de cada producto a la vista (QA FQA-H-41)
+            header: 'IVA',
+            accessorKey: 'taxCode',
+            cell: (props) => (
+                <span className="whitespace-nowrap text-sm">
+                    {TAX_CODE_LABELS[props.row.original.taxCode] ??
+                        props.row.original.taxCode}
+                </span>
+            ),
+        },
+        {
             header: 'Estado',
             accessorKey: 'isActive',
             cell: (props) => (
@@ -198,34 +203,11 @@ const ProductsListPage = () => {
             header: 'Acciones',
             id: 'actions',
             cell: (props) => (
-                <div className="flex gap-2">
-                    {canWrite && (
-                        <Button
-                            size="sm"
-                            variant="plain"
-                            aria-label={`Editar ${props.row.original.name}`}
-                            icon={<HiOutlinePencil />}
-                            onClick={() => crud.openEdit(props.row.original)}
-                        />
-                    )}
-                    <Button
-                        size="sm"
-                        variant="plain"
-                        title="Presentaciones"
-                        aria-label={`Presentaciones de ${props.row.original.name}`}
-                        icon={<HiOutlineCube />}
-                        onClick={() => setPresentationsOf(props.row.original)}
-                    />
-                    {canWrite && (
-                        <Button
-                            size="sm"
-                            variant="plain"
-                            aria-label={`Eliminar ${props.row.original.name}`}
-                            icon={<HiOutlineTrash />}
-                            onClick={() => crud.openDelete(props.row.original)}
-                        />
-                    )}
-                </div>
+                <ProductActions
+                    product={props.row.original}
+                    canWrite={canWrite}
+                    onAction={handleAction}
+                />
             ),
         },
     ]
@@ -240,35 +222,29 @@ const ProductsListPage = () => {
                         <ListSearchInput
                             placeholder="Buscar por nombre, SKU o código"
                             value={search}
-                            onChange={(value) => {
-                                setSearch(value)
-                                crud.onPaginationChange(1, crud.pageSize)
-                            }}
+                            onChange={setSearch}
                         />
-                        <Select
+                        <CategorySelect
                             isClearable
                             size="sm"
-                            className="min-w-[180px]"
+                            className="min-w-[200px]"
                             placeholder="Todas las categorías"
-                            options={categoryFilterOptions}
-                            value={
-                                categoryFilterOptions.find(
-                                    (opt) => opt.value === filterCategoryId
-                                ) || null
+                            value={categoryId}
+                            onChange={(value) =>
+                                update({
+                                    category: value ?? undefined,
+                                    page: 1,
+                                })
                             }
-                            onChange={(option) => {
-                                setFilterCategoryId(option?.value || undefined)
-                                crud.onPaginationChange(1, crud.pageSize)
-                            }}
                         />
                         {canWrite && (
                             <Button
                                 variant="solid"
                                 size="sm"
                                 icon={<HiPlus />}
-                                onClick={crud.openCreate}
+                                onClick={() => open(`${PRODUCTS_PATH}/new`)}
                             >
-                                Nuevo Producto
+                                Nuevo producto
                             </Button>
                         )}
                     </>
@@ -280,45 +256,18 @@ const ProductsListPage = () => {
                     data={items}
                     loading={isLoading}
                     error={listError}
-                    pagingData={{
-                        total,
-                        pageIndex: crud.pageIndex,
-                        pageSize: crud.pageSize,
-                    }}
+                    pagingData={{ total, pageIndex, pageSize }}
                     onRetry={refetch}
-                    onPaginationChange={(idx) =>
-                        crud.onPaginationChange(idx, crud.pageSize)
-                    }
-                    onSelectChange={(size) => crud.onPaginationChange(1, size)}
+                    onPaginationChange={(page) => update({ page })}
+                    onSelectChange={(size) => update({ size, page: 1 })}
                 />
             </Card>
 
-            <FormModal
-                formId="product-form"
-                width={640}
-                isOpen={crud.isCreateOpen || crud.isEditOpen}
-                title={crud.isEditOpen ? 'Editar Producto' : 'Nuevo Producto'}
-                isSubmitting={isPending}
-                onClose={crud.closeAll}
-            >
-                <ProductForm
-                    formId="product-form"
-                    product={crud.selectedItem}
-                    isSubmitting={isPending}
-                    onSubmit={handleFormSubmit}
-                />
-            </FormModal>
-
-            <ProductPresentationsDialog
-                product={presentationsOf}
-                onClose={() => setPresentationsOf(null)}
-            />
-
             <DeleteConfirmDialog
-                isOpen={crud.isDeleteOpen}
-                itemName={crud.selectedItem?.name}
+                isOpen={!!deleting}
+                itemName={deleting?.name}
                 isDeleting={deleteProduct.isPending}
-                onClose={crud.closeAll}
+                onClose={() => setDeleting(null)}
                 onConfirm={handleDeleteConfirm}
             />
         </>

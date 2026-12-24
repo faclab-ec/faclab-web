@@ -19,6 +19,15 @@ export type TaxCode = (typeof TAX_CODES)[number]
 
 export const DEFAULT_TAX_CODE: TaxCode = 'VAT_15'
 
+/**
+ * Los que se eligen al crear o editar un producto (QA FQA-H-40): el 12% no rige
+ * desde el 1 de abril de 2024. El 13% y el 14% se quedan: un decreto puede fijar
+ * la tarifa general entre 13% y 15%. `TAX_CODES` sigue siendo el espejo del core.
+ */
+export const SELECTABLE_TAX_CODES: readonly TaxCode[] = TAX_CODES.filter(
+    (code) => code !== 'VAT_12'
+)
+
 export const TAX_CODE_LABELS: Record<TaxCode, string> = {
     VAT_0: 'IVA 0%',
     VAT_5: 'IVA 5%',

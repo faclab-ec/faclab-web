@@ -20,6 +20,10 @@ const COMMON_ERROR_MESSAGES: ErrorMessages = {
     // Una cédula o un RUC que el core rechaza: largo, provincia o dígito
     // verificador (empresas, clientes, proveedores)
     INVALID_TAX_ID: 'La cédula o el RUC no es válido: revisa los dígitos.',
+    // Un borrado que la base rechaza porque otros registros lo usan; cada
+    // pantalla puede decir cuáles (QA FQA-H-32)
+    RECORD_IN_USE:
+        'Otros registros lo usan, así que no se puede eliminar. Desactívalo en lugar de eliminarlo.',
 }
 
 export function getErrorMessage(

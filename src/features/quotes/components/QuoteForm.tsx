@@ -54,6 +54,7 @@ const QuoteFields = ({
                 control={control}
                 render={({ field }) => (
                     <CustomerSelect
+                        ref={field.ref}
                         isClearable
                         inputId="quote-customerId"
                         placeholder="Consumidor final"

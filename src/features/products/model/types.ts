@@ -45,6 +45,8 @@ export type Product = {
     /** Barcode of the base unit, kept in its base presentation */
     barcode: string | null
     categoryId: number | null
+    /** Name of its category: only in the list of products (QA FQA-H-37) */
+    categoryName?: string | null
     /** Base unit, the one stock is kept in (required since S5.2) */
     unitOfMeasureId: number
     purchasePrice: number | null

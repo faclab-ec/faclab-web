@@ -105,6 +105,7 @@ const PriceListItemCreateForm = ({
                         control={control}
                         render={({ field }) => (
                             <ProductSelect
+                                ref={field.ref}
                                 inputId="priceListItem-productId"
                                 value={field.value}
                                 isDisabled={isSubmitting}
@@ -128,6 +129,7 @@ const PriceListItemCreateForm = ({
                             control={control}
                             render={({ field }) => (
                                 <Select
+                                    ref={field.ref}
                                     inputId="priceListItem-presentationId"
                                     options={presentationOptions}
                                     value={

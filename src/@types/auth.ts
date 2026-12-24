@@ -22,6 +22,8 @@ export type ApiErrorItem = {
     field?: string | null
     /** Por qué la política rechazó una contraseña (WEAK_PASSWORD, S9.4) */
     reason?: string
+    /** Productos que usan una categoría que no se pudo eliminar (RECORD_IN_USE) */
+    productCount?: number
 }
 
 export type ApiErrorResponse = {
