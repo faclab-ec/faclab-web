@@ -100,8 +100,8 @@ export const QuoteItemCreateForm = ({
                             control={control}
                             render={({ field }) => (
                                 <ProductSelect
-                                    onlyActive
                                     ref={field.ref}
+                                    onlyActive
                                     inputId="quoteItem-productId"
                                     value={field.value}
                                     isDisabled={isSubmitting}

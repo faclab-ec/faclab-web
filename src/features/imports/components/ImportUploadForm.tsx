@@ -1,36 +1,32 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { HiOutlineDownload, HiOutlineUpload } from 'react-icons/hi'
+import { useState, type FormEvent } from 'react'
+import { HiOutlineDownload } from 'react-icons/hi'
 import Button from '@/components/ui/Button'
 import Select from '@/components/ui/Select'
 import Spinner from '@/components/ui/Spinner'
 import LabeledField from '@/components/shared/LabeledField'
 import ErrorState from '@/components/shared/ErrorState'
-import { notifyWarning } from '@shared/ui/notify'
+import ImportFileField from './ImportFileField'
 import TemplateColumns from './TemplateColumns'
 import { useImportDownloads, useImportTemplates } from '../hooks/useImports'
 import {
-    IMPORT_ACCEPT,
     IMPORT_KINDS,
     IMPORT_KIND_LABELS,
     IMPORT_MODES,
     IMPORT_MODE_HINTS,
     IMPORT_MODE_LABELS,
-    fileProblem,
     type ImportKind,
     type ImportMode,
     type ImportUpload,
 } from '../model/types'
 
-const kindOptions = IMPORT_KINDS.map((value) => ({
-    value,
-    label: IMPORT_KIND_LABELS[value],
-}))
 const modeOptions = IMPORT_MODES.map((value) => ({
     value,
     label: IMPORT_MODE_LABELS[value],
 }))
 
 interface ImportUploadFormProps {
+    /** Lo que el usuario puede importar */
+    kinds?: readonly ImportKind[]
     uploading: boolean
     onSubmit: (upload: ImportUpload) => void
 }
@@ -39,28 +35,22 @@ interface ImportUploadFormProps {
  * Qué se importa y cómo: la plantilla (con sus columnas y descargas), el modo
  * y el archivo. Subirlo solo lo valida.
  */
-const ImportUploadForm = ({ uploading, onSubmit }: ImportUploadFormProps) => {
-    const [kind, setKind] = useState<ImportKind>('PRODUCTS')
+const ImportUploadForm = ({
+    kinds = IMPORT_KINDS,
+    uploading,
+    onSubmit,
+}: ImportUploadFormProps) => {
+    const [kind, setKind] = useState<ImportKind>(kinds[0])
     const [mode, setMode] = useState<ImportMode>('SKIP')
     const [file, setFile] = useState<File | null>(null)
-    const input = useRef<HTMLInputElement>(null)
     const templates = useImportTemplates()
     const downloads = useImportDownloads()
     const template = templates.data?.find((t) => t.kind === kind)
 
-    const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-        const chosen = event.target.files?.[0] ?? null
-        if (chosen) {
-            const problem = fileProblem(chosen)
-            if (problem) {
-                notifyWarning('Archivo no admitido', problem)
-                event.target.value = ''
-                setFile(null)
-                return
-            }
-        }
-        setFile(chosen)
-    }
+    const kindOptions = kinds.map((value) => ({
+        value,
+        label: IMPORT_KIND_LABELS[value],
+    }))
 
     const submit = (event: FormEvent) => {
         event.preventDefault()
@@ -75,7 +65,7 @@ const ImportUploadForm = ({ uploading, onSubmit }: ImportUploadFormProps) => {
                         options={kindOptions}
                         value={kindOptions.find((o) => o.value === kind)}
                         onChange={(option) =>
-                            setKind(option?.value ?? 'PRODUCTS')
+                            setKind(option?.value ?? kinds[0])
                         }
                     />
                 </LabeledField>
@@ -130,24 +120,7 @@ const ImportUploadForm = ({ uploading, onSubmit }: ImportUploadFormProps) => {
             </section>
 
             <div className="flex flex-wrap items-center gap-3">
-                <input
-                    ref={input}
-                    accept={IMPORT_ACCEPT}
-                    aria-label="Archivo a importar"
-                    className="hidden"
-                    type="file"
-                    onChange={onFile}
-                />
-                <Button
-                    type="button"
-                    icon={<HiOutlineUpload />}
-                    onClick={() => input.current?.click()}
-                >
-                    Elegir archivo
-                </Button>
-                <span className="text-sm text-gray-600 dark:text-gray-300">
-                    {file ? file.name : 'CSV o Excel (.xlsx), hasta 10 MB'}
-                </span>
+                <ImportFileField file={file} onChange={setFile} />
                 <Button
                     className="sm:ml-auto"
                     disabled={!file}

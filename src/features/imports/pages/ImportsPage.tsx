@@ -8,13 +8,17 @@ import BackToOnboarding from '@/components/shared/BackToOnboarding'
 import StatusBadge from '@/components/shared/StatusBadge'
 import { formatDatetime } from '@shared/lib/format'
 import { notifyError } from '@shared/ui/notify'
+import { PERMISSION } from '@/constants/permissions.constant'
+import { useCan } from '@/stores'
 import ImportUploadForm from '../components/ImportUploadForm'
 import { useImports, useUploadImport } from '../hooks/useImports'
 import {
     IMPORT_ERROR_MESSAGES,
+    IMPORT_KINDS,
     IMPORT_KIND_LABELS,
     IMPORT_STATUS_LABELS,
     IMPORT_STATUS_TONES,
+    PRICE_IMPORT_KINDS,
     type ImportJob,
     type ImportUpload,
 } from '../model/types'
@@ -72,10 +76,12 @@ const columns: ColumnDef<ImportJob>[] = [
 /**
  * Importación masiva (S5.8): se elige la plantilla, se sube el archivo y se ve
  * qué haría cada fila antes de importar nada. Abajo, las importaciones hechas.
+ * Con solo `price:import`, la página es la de los precios de las listas.
  */
 const ImportsPage = () => {
     const navigate = useNavigate()
     const upload = useUploadImport()
+    const importsAll = useCan(PERMISSION.IMPORT_WRITE)
     const [pageIndex, setPageIndex] = useState(1)
     const [pageSize, setPageSize] = useState(10)
     const { data, isLoading, error, refetch } = useImports({
@@ -99,10 +105,15 @@ const ImportsPage = () => {
             <BackToOnboarding />
             <PageHeader
                 title="Importar datos"
-                description="Carga productos, presentaciones, precios, clientes, proveedores y saldos iniciales desde Excel o CSV. Primero se valida todo el archivo; nada se importa hasta que lo confirmes."
+                description={`Carga ${
+                    importsAll
+                        ? 'productos, presentaciones, precios, clientes, proveedores y saldos iniciales'
+                        : 'los precios de las listas'
+                } desde Excel o CSV. Primero se valida todo el archivo; nada se importa hasta que lo confirmes.`}
             />
             <Card className="mb-4">
                 <ImportUploadForm
+                    kinds={importsAll ? IMPORT_KINDS : PRICE_IMPORT_KINDS}
                     uploading={upload.isPending}
                     onSubmit={submit}
                 />
@@ -117,7 +128,11 @@ const ImportsPage = () => {
                     emptyState={
                         <EmptyState
                             title="Todavía no hay importaciones"
-                            description="Empieza por los productos: las demás plantillas los buscan por su SKU."
+                            description={
+                                importsAll
+                                    ? 'Empieza por los productos: las demás plantillas los buscan por su SKU.'
+                                    : 'Desde la página de cada lista descargas sus precios, los llenas y los importas.'
+                            }
                         />
                     }
                     pagingData={{

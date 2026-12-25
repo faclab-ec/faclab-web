@@ -91,7 +91,10 @@ const errorRow = (): ImportRow => ({
  * queda INVALID; otro, VALIDATED. Confirmada, la importación avanza un paso en
  * cada consulta (RUNNING y luego COMPLETED), como si el worker la corriera.
  */
-export const mockImports = (api: MockApi): { jobs: ImportJob[] } => {
+export const mockImports = (
+    api: MockApi,
+    onCompleted?: (job: ImportJob) => void
+): { jobs: ImportJob[] } => {
     const state = { jobs: [] as ImportJob[] }
     const find = (id: string) =>
         state.jobs.find((job) => job.id === Number(id)) ?? importJob()
@@ -112,6 +115,7 @@ export const mockImports = (api: MockApi): { jobs: ImportJob[] } => {
                 done: { ...COUNTS, create: job.totalRows },
                 finishedAt: '2026-11-16T10:05:00',
             })
+            onCompleted?.(job)
         }
         return ok({ ...job })
     })
@@ -120,6 +124,9 @@ export const mockImports = (api: MockApi): { jobs: ImportJob[] } => {
     api.get(`${ADMIN}/imports/templates/:kind`, () =>
         file('sku,unidad\n', XLSX)
     )
+    api.get(`${ADMIN}/imports/price-lists/:id/sheet`, () =>
+        file('lista,sku,presentacion,cantidad_minima,precio\n', XLSX)
+    )
     api.get(`${ADMIN}/imports/:id/rows`, ({ query }) =>
         paginated([errorRow()], query)
     )
@@ -127,11 +134,17 @@ export const mockImports = (api: MockApi): { jobs: ImportJob[] } => {
         file('fila,columna,codigo,mensaje\n', XLSX)
     )
     api.post(`${ADMIN}/imports`, ({ body }) => {
-        const withErrors = String(body).includes('errores')
+        const form = String(body)
+        const withErrors = form.includes('errores')
+        const ofPrices = form.includes('PRICES')
         const job = importJob({
             id: state.jobs.length + 1,
+            kind: ofPrices ? 'PRICES' : 'PRODUCTS',
+            mode: form.includes('UPDATE') ? 'UPDATE' : 'SKIP',
             fileName: withErrors
                 ? 'productos-con-errores.csv'
+                : ofPrices
+                ? 'precios-mayorista.xlsx'
                 : 'productos.csv',
             status: withErrors ? 'INVALID' : 'VALIDATED',
             totalRows: withErrors ? 3 : 2,

@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ImportUploadForm from '../ImportUploadForm'
 import * as api from '../../api/client'
-import type { ImportTemplate } from '../../model/types'
+import {
+    PRICE_IMPORT_KINDS,
+    type ImportKind,
+    type ImportTemplate,
+} from '../../model/types'
 
 vi.mock('../../api/client')
 vi.mock('@shared/ui/notify', () => ({
@@ -35,14 +39,18 @@ const TEMPLATES: ImportTemplate[] = [
     },
 ]
 
-const renderForm = () => {
+const renderForm = (kinds?: readonly ImportKind[]) => {
     const onSubmit = vi.fn()
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     })
     render(
         <QueryClientProvider client={client}>
-            <ImportUploadForm uploading={false} onSubmit={onSubmit} />
+            <ImportUploadForm
+                kinds={kinds}
+                uploading={false}
+                onSubmit={onSubmit}
+            />
         </QueryClientProvider>
     )
     return onSubmit
@@ -83,6 +91,30 @@ describe('ImportUploadForm', () => {
                 file,
             })
         )
+    })
+
+    it('offers only what the user may import', async () => {
+        const onSubmit = renderForm(PRICE_IMPORT_KINDS)
+        const file = new File(['lista,sku\n'], 'precios.csv')
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Plantilla de precios por lista',
+            })
+        ).toBeVisible()
+        await userEvent.upload(
+            screen.getByLabelText('Archivo a importar'),
+            file
+        )
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Validar archivo' })
+        )
+
+        expect(onSubmit).toHaveBeenCalledWith({
+            kind: 'PRICES',
+            mode: 'SKIP',
+            file,
+        })
     })
 
     it('refuses a file that is not CSV or XLSX', async () => {

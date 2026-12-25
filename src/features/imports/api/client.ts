@@ -23,12 +23,29 @@ export const getImportTemplates = () =>
 export const downloadImportTemplate = (kind: ImportKind, format: SheetFormat) =>
     httpClient.getBlob(`${HOST}/templates/${kind}`, { params: { format } })
 
+/** Los precios de una lista con todo el catálogo, para llenarlos e importarlos */
+export const downloadPriceListSheet = (
+    priceListId: number,
+    format: SheetFormat
+) =>
+    httpClient.getBlob(`${HOST}/price-lists/${priceListId}/sheet`, {
+        params: { format },
+    })
+
 /** Sube el archivo: faclab-core lo valida sin importar nada */
-export const uploadImport = ({ kind, mode, file }: ImportUpload) => {
+export const uploadImport = ({
+    kind,
+    mode,
+    file,
+    priceListId,
+}: ImportUpload) => {
     const form = new FormData()
     form.append('kind', kind)
     form.append('mode', mode)
     form.append('file', file)
+    if (priceListId !== undefined) {
+        form.append('priceListId', String(priceListId))
+    }
     return httpClient.post<DataResponse<ImportJob>>(HOST, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: UPLOAD_TIMEOUT_MS,

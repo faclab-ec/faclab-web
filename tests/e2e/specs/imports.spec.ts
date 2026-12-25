@@ -2,6 +2,23 @@ import { test, expect } from '../support/test'
 import { mockEmptyBackend } from '../fixtures/backend'
 import { mockImports } from '../fixtures/imports'
 import { ADMIN } from '../support/mockApi'
+import { ROLE } from '@/constants/roles.constant'
+
+test('el gerente importa solo precios', async ({ page, api, signIn }) => {
+    mockEmptyBackend(api)
+    mockImports(api)
+    await signIn({ role: ROLE.MANAGER })
+    await page.goto('/settings/imports')
+
+    await expect(
+        page.getByRole('heading', { name: 'Plantilla de precios por lista' })
+    ).toBeVisible()
+    await expect(
+        page.getByRole('link', { name: 'Importar datos' })
+    ).toBeVisible()
+    await page.getByLabel('Qué vas a importar').click()
+    await expect(page.getByRole('option')).toHaveText(['Precios por lista'])
+})
 
 test.describe('Importación masiva', () => {
     test.beforeEach(async ({ api, signIn }) => {

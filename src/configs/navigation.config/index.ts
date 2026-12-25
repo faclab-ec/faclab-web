@@ -398,7 +398,7 @@ const navigationConfig: NavigationTree[] = [
                 translateKey: 'nav.settings.imports',
                 icon: 'settingsImports',
                 type: NAV_ITEM_TYPE_ITEM,
-                authority: ['import:write'],
+                authority: ['import:write', 'price:import'],
                 subMenu: [],
             },
             {

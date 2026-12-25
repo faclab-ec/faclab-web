@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HiOutlineDownload } from 'react-icons/hi'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -29,6 +29,11 @@ import {
     isImportInProgress,
     type ImportJob,
 } from '../model/types'
+
+export interface ImportPageState {
+    /** La página desde la que se subió el archivo */
+    from?: string
+}
 
 const rows = (count: number) =>
     `${count.toLocaleString('es-EC')} ${count === 1 ? 'fila' : 'filas'}`
@@ -83,6 +88,8 @@ const StatusNotice = ({ job }: { job: ImportJob }) => {
 const ImportDetailPage = () => {
     const id = Number(useParams().id ?? 0)
     const navigate = useNavigate()
+    // Quien vino de una lista de precios vuelve a ella
+    const from = (useLocation().state as ImportPageState | null)?.from
     const { data: job, isLoading, error, refetch } = useImport(id)
     const confirm = useConfirmImport()
     const downloads = useImportDownloads()
@@ -155,7 +162,7 @@ const ImportDetailPage = () => {
                         )}
                     </>
                 }
-                onBack={() => navigate('/settings/imports')}
+                onBack={() => navigate(from ?? '/settings/imports')}
             />
 
             <div className="mb-4">

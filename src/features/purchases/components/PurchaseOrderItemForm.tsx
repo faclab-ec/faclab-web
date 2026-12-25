@@ -140,8 +140,8 @@ const PurchaseOrderItemCreateForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <ProductSelect
-                                        onlyActive
                                         ref={field.ref}
+                                        onlyActive
                                         inputId="productId"
                                         value={field.value}
                                         isDisabled={isSubmitting}

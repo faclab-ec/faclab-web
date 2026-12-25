@@ -81,4 +81,23 @@ export const mockPriceLists = (api: MockApi) => {
         items.push(item)
         return created(item)
     })
+    return { items }
 }
+
+/** El precio de un producto en la lista mayorista */
+export const buildPriceListItem = (
+    overrides: Partial<PriceListItem> = {}
+): PriceListItem => ({
+    id: 1,
+    priceListId: 2,
+    productId: 1,
+    presentationId: 100,
+    price: 11,
+    minQuantity: 0,
+    productName: 'Tablero MDF 15mm',
+    productSku: 'MDF-15',
+    presentationName: 'Unidad',
+    unitFactor: 1,
+    isBasePresentation: true,
+    ...overrides,
+})
