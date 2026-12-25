@@ -51,6 +51,10 @@ test.describe('Cotizaciones', () => {
         const itemForm = page.getByRole('dialog', { name: 'Agregar ítem' })
         await itemForm.getByLabel('Producto').fill('Tablero')
         await page.getByRole('option', { name: /Tablero MDF 15mm/ }).click()
+        // Un producto inactivo no se cotiza (FQA-H-45): no se ofrece
+        for (const call of api.callsTo('GET', `${ADMIN}/products`)) {
+            expect(call.query.get('isActive')).toBe('true')
+        }
         await itemForm.getByLabel('Cantidad').fill('3')
         await itemForm.getByRole('button', { name: 'Guardar' }).click()
 

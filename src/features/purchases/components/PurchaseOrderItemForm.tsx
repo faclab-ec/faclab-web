@@ -140,6 +140,7 @@ const PurchaseOrderItemCreateForm = ({
                                 control={control}
                                 render={({ field }) => (
                                     <ProductSelect
+                                        onlyActive
                                         ref={field.ref}
                                         inputId="productId"
                                         value={field.value}
