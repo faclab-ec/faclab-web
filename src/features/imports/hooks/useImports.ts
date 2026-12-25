@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
     keepPreviousData,
     useMutation,
@@ -24,6 +24,24 @@ export const IMPORTS_KEY = ['imports'] as const
 /** Cada cuánto se pregunta por una importación en curso */
 export const PROGRESS_INTERVAL_MS = 2_000
 
+/**
+ * Al terminar una importación (o detenerse, con sus lotes anteriores hechos),
+ * lo que las demás pantallas tienen en caché ya no vale: productos, precios,
+ * clientes, stock. Se vuelve a pedir todo menos las importaciones.
+ */
+const useRefreshWhenFinished = (inProgress: boolean) => {
+    const queryClient = useQueryClient()
+    const wasInProgress = useRef(false)
+    useEffect(() => {
+        if (wasInProgress.current && !inProgress) {
+            queryClient.invalidateQueries({
+                predicate: ({ queryKey }) => queryKey[0] !== IMPORTS_KEY[0],
+            })
+        }
+        wasInProgress.current = inProgress
+    }, [inProgress, queryClient])
+}
+
 export const useImportTemplates = () =>
     useQuery({
         queryKey: [...IMPORTS_KEY, 'templates'],
@@ -31,8 +49,8 @@ export const useImportTemplates = () =>
         staleTime: Infinity,
     })
 
-export const useImports = (params?: ImportParams) =>
-    useQuery({
+export const useImports = (params?: ImportParams) => {
+    const query = useQuery({
         queryKey: [...IMPORTS_KEY, 'list', params],
         queryFn: async () => {
             const body = await api.getImports(params)
@@ -46,10 +64,15 @@ export const useImports = (params?: ImportParams) =>
                 ? PROGRESS_INTERVAL_MS
                 : false,
     })
+    useRefreshWhenFinished(
+        query.data?.items.some((job) => isImportInProgress(job.status)) ?? false
+    )
+    return query
+}
 
 /** Una importación; mientras está en cola o importando, su progreso */
-export const useImport = (id: number) =>
-    useQuery({
+export const useImport = (id: number) => {
+    const query = useQuery({
         queryKey: [...IMPORTS_KEY, id],
         queryFn: async () => (await api.getImport(id)).data,
         enabled: id > 0,
@@ -58,6 +81,11 @@ export const useImport = (id: number) =>
                 ? PROGRESS_INTERVAL_MS
                 : false,
     })
+    useRefreshWhenFinished(
+        query.data ? isImportInProgress(query.data.status) : false
+    )
+    return query
+}
 
 export const useImportRows = (
     id: number,
@@ -112,7 +140,17 @@ const TEMPLATE_FILE_NAMES: Record<ImportKind, string> = {
     STOCK: 'plantilla-saldos-iniciales',
 }
 
-/** Descarga de plantillas y del reporte de errores */
+/** "Sucursal 002 Ñuñoa" → "sucursal-002-nunoa", como lo nombra faclab-core */
+const slug = (name: string) =>
+    name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+
+/** Descarga de plantillas, de los precios de una lista y del reporte de
+ *  errores */
 export function useImportDownloads() {
     const [busy, setBusy] = useState<string | null>(null)
 
@@ -140,6 +178,17 @@ export function useImportDownloads() {
             'No se pudo descargar la plantilla'
         )
 
+    const priceList = (
+        list: { id: number; name: string },
+        format: SheetFormat = 'xlsx'
+    ) =>
+        run(
+            `priceList:${list.id}`,
+            () => api.downloadPriceListSheet(list.id, format),
+            `precios-${slug(list.name) || list.id}.${format}`,
+            'No se pudieron descargar los precios'
+        )
+
     const errors = (job: Pick<ImportJob, 'id'>, format: SheetFormat = 'xlsx') =>
         run(
             `errors:${job.id}`,
@@ -150,5 +199,5 @@ export function useImportDownloads() {
 
     const isBusy = (key: string) => busy === key
 
-    return { template, errors, isBusy }
+    return { template, priceList, errors, isBusy }
 }

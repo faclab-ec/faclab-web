@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
     HiOutlineArrowLeft,
+    HiOutlineDownload,
     HiOutlinePencil,
     HiOutlineTrash,
+    HiOutlineUpload,
     HiPlus,
 } from 'react-icons/hi'
 import Card from '@/components/ui/Card'
@@ -24,11 +27,13 @@ import { notifyError, notifySuccess } from '@shared/ui/notify'
 import { PERMISSION } from '@/constants/permissions.constant'
 import { useCan } from '@/stores'
 import { isApiError } from '@/utils/errors/ApiError'
+import { useImportDownloads } from '@features/imports'
 import {
     usePriceList,
     usePriceListItemMutations,
     usePriceListItems,
 } from '../hooks/usePriceLists'
+import PriceListImportDialog from '../components/PriceListImportDialog'
 import PriceListItemForm from '../components/PriceListItemForm'
 import { validityLabel } from '../model/validity'
 import {
@@ -46,6 +51,9 @@ const PriceListDetailPage = () => {
     const { id } = useParams<{ id: string }>()
     const priceListId = Number(id) || 0
     const canWrite = useCan(PERMISSION.PRODUCT_WRITE)
+    const canImport = useCan(PERMISSION.PRICE_IMPORT)
+    const [importing, setImporting] = useState(false)
+    const downloads = useImportDownloads()
     const crud = useCrudOperations<PriceListItem>()
 
     const priceList = usePriceList(priceListId)
@@ -228,16 +236,39 @@ const PriceListDetailPage = () => {
                           } · Vigencia: ${validityLabel(list)}`
                 }
                 actions={
-                    canWrite && (
-                        <Button
-                            size="sm"
-                            variant="solid"
-                            icon={<HiPlus />}
-                            onClick={crud.openCreate}
-                        >
-                            Agregar precio
-                        </Button>
-                    )
+                    <>
+                        {canImport && (
+                            <>
+                                <Button
+                                    size="sm"
+                                    icon={<HiOutlineDownload />}
+                                    loading={downloads.isBusy(
+                                        `priceList:${list.id}`
+                                    )}
+                                    onClick={() => downloads.priceList(list)}
+                                >
+                                    Descargar precios
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    icon={<HiOutlineUpload />}
+                                    onClick={() => setImporting(true)}
+                                >
+                                    Importar precios
+                                </Button>
+                            </>
+                        )}
+                        {canWrite && (
+                            <Button
+                                size="sm"
+                                variant="solid"
+                                icon={<HiPlus />}
+                                onClick={crud.openCreate}
+                            >
+                                Agregar precio
+                            </Button>
+                        )}
+                    </>
                 }
                 onBack={() => navigate(LISTS_PATH)}
             />
@@ -277,6 +308,12 @@ const PriceListDetailPage = () => {
                     onUpdate={handleUpdate}
                 />
             </FormModal>
+
+            <PriceListImportDialog
+                list={list}
+                isOpen={importing}
+                onClose={() => setImporting(false)}
+            />
 
             <DeleteConfirmDialog
                 isOpen={crud.isDeleteOpen}

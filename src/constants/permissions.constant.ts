@@ -48,6 +48,8 @@ export const PERMISSION = {
     AUDIT_READ: 'audit:read',
     // Importación masiva de datos iniciales (S5.8): solo ADMIN
     IMPORT_WRITE: 'import:write',
+    // De la importación, solo los precios de las listas: ADMIN y MANAGER
+    PRICE_IMPORT: 'price:import',
     // Clientes de integración y webhooks de la API pública (S6.2–S6.5): solo ADMIN
     INTEGRATION_MANAGE: 'integration:manage',
 
@@ -96,6 +98,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
         PERMISSION.SUPPLIER_READ,
         PERMISSION.SUPPLIER_WRITE,
         PERMISSION.REFUND_APPROVE,
+        PERMISSION.PRICE_IMPORT,
         PERMISSION.REPORT_INVENTORY_READ,
         PERMISSION.REPORT_POS_READ,
         PERMISSION.ORGANIZATION_READ,

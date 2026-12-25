@@ -15,6 +15,9 @@ export const IMPORT_KINDS = [
 ] as const
 export type ImportKind = (typeof IMPORT_KINDS)[number]
 
+/** Lo que importa quien solo tiene `price:import` */
+export const PRICE_IMPORT_KINDS: readonly ImportKind[] = ['PRICES']
+
 export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
     PRODUCTS: 'Productos',
     PRESENTATIONS: 'Presentaciones',
@@ -172,6 +175,8 @@ export interface ImportUpload {
     kind: ImportKind
     mode: ImportMode
     file: File
+    /** Solo precios de esta lista: un archivo con los de otra se rechaza */
+    priceListId?: number
 }
 
 /** Lo que acepta faclab-core (`IMPORT_MAX_FILE_BYTES`) */

@@ -120,6 +120,45 @@ describe('useImport', () => {
     })
 })
 
+describe('when an import finishes', () => {
+    it('asks again for what other pages have cached, but for the imports', async () => {
+        const prices = ['priceLists', 'items', 2]
+        const templates = ['imports', 'templates']
+        qc.setQueryData(prices, [])
+        qc.setQueryData(templates, [])
+        const job = (status: ImportJob['status']) => ({
+            data: { ...JOB, kind: 'PRICES' as const, status },
+            meta: META,
+        })
+        vi.mocked(api.getImport).mockResolvedValueOnce(job('RUNNING'))
+
+        const { result } = renderHook(() => useImport(7), { wrapper })
+        await waitFor(() => expect(result.current.data?.status).toBe('RUNNING'))
+        expect(qc.getQueryState(prices)?.isInvalidated).toBe(false)
+
+        vi.mocked(api.getImport).mockResolvedValue(job('COMPLETED'))
+        await act(() => result.current.refetch())
+
+        await waitFor(() =>
+            expect(qc.getQueryState(prices)?.isInvalidated).toBe(true)
+        )
+        expect(qc.getQueryState(templates)?.isInvalidated).toBe(false)
+    })
+
+    it('leaves the cache alone for one that had already finished', async () => {
+        qc.setQueryData(['priceLists'], [])
+        vi.mocked(api.getImport).mockResolvedValue({
+            data: { ...JOB, status: 'COMPLETED' },
+            meta: META,
+        })
+
+        const { result } = renderHook(() => useImport(7), { wrapper })
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+        expect(qc.getQueryState(['priceLists'])?.isInvalidated).toBe(false)
+    })
+})
+
 describe('useImportRows', () => {
     it('reads only the rows with errors', async () => {
         vi.mocked(api.getImportRows).mockResolvedValue({
@@ -180,16 +219,22 @@ describe('useImportDownloads', () => {
         const blob = new Blob(['x'])
         vi.mocked(api.downloadImportTemplate).mockResolvedValue(blob)
         vi.mocked(api.downloadImportErrors).mockResolvedValue(blob)
+        vi.mocked(api.downloadPriceListSheet).mockResolvedValue(blob)
 
         const { result } = renderHook(() => useImportDownloads(), { wrapper })
         await act(() => result.current.template('STOCK', 'csv'))
         await act(() => result.current.errors({ id: 7 }))
+        await act(() =>
+            result.current.priceList({ id: 2, name: 'Línea 002 (Ñuñoa)' })
+        )
 
         expect(api.downloadImportTemplate).toHaveBeenCalledWith('STOCK', 'csv')
         expect(api.downloadImportErrors).toHaveBeenCalledWith(7, 'xlsx')
+        expect(api.downloadPriceListSheet).toHaveBeenCalledWith(2, 'xlsx')
         expect(vi.mocked(saveFile).mock.calls).toEqual([
             [blob, 'plantilla-saldos-iniciales.csv'],
             [blob, 'errores-importacion-7.xlsx'],
+            [blob, 'precios-linea-002-nunoa.xlsx'],
         ])
     })
 })

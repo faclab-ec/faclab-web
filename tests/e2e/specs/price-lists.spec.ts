@@ -1,5 +1,7 @@
 import { test, expect } from '../support/test'
-import { mockPriceLists } from '../fixtures/priceLists'
+import { mockEmptyBackend } from '../fixtures/backend'
+import { mockImports } from '../fixtures/imports'
+import { buildPriceListItem, mockPriceLists } from '../fixtures/priceLists'
 import { ADMIN } from '../support/mockApi'
 import { ROLE } from '@/constants/roles.constant'
 import type { Page } from '@playwright/test'
@@ -84,5 +86,67 @@ test.describe('Listas de precios', () => {
         await expect(
             page.getByRole('button', { name: 'Nueva lista' })
         ).toHaveCount(0)
+
+        await page.goto('/catalog/price-lists/2')
+        await expect(
+            page.getByRole('heading', { name: 'Mayorista' })
+        ).toBeVisible()
+        await expect(
+            page.getByRole('button', { name: /precios?$/ })
+        ).toHaveCount(0)
+    })
+
+    test('el gerente descarga los precios de la lista y los importa', async ({
+        page,
+        api,
+        signIn,
+    }) => {
+        mockEmptyBackend(api)
+        const { items } = mockPriceLists(api)
+        // El worker termina: la lista ya tiene el precio
+        mockImports(api, () => items.push(buildPriceListItem()))
+        await signIn({ role: ROLE.MANAGER })
+        await page.goto('/catalog/price-lists/2')
+        await expect(row(page, 'Tablero MDF 15mm')).toHaveCount(0)
+
+        const [sheet] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'Descargar precios' }).click(),
+        ])
+        expect(sheet.suggestedFilename()).toBe('precios-mayorista.xlsx')
+
+        await page.getByRole('button', { name: 'Importar precios' }).click()
+        const dialog = page.getByRole('dialog', {
+            name: 'Importar precios en Mayorista',
+        })
+        const send = dialog.getByRole('button', { name: 'Validar archivo' })
+        await expect(send).toBeDisabled()
+        await dialog.getByLabel('Archivo a importar').setInputFiles({
+            name: 'precios-mayorista.xlsx',
+            mimeType: 'application/octet-stream',
+            buffer: Buffer.from('hoja'),
+        })
+        await send.click()
+
+        await expect(page).toHaveURL(/\/settings\/imports\/1$/)
+        const [upload] = api.callsTo('POST', `${ADMIN}/imports`)
+        expect(String(upload.body)).toMatch(
+            /name="kind"\s+PRICES[\s\S]+name="mode"\s+UPDATE[\s\S]+name="priceListId"\s+2\s/
+        )
+        await page
+            .getByRole('button', { name: 'Confirmar importación' })
+            .click()
+        await page
+            .getByRole('dialog')
+            .getByRole('button', { name: 'Importar' })
+            .click()
+        await expect(page.getByText('Importación completada')).toBeVisible({
+            timeout: 10_000,
+        })
+
+        // Vuelve a la lista de la que vino, ya con sus precios nuevos
+        await page.getByRole('button', { name: 'Volver' }).click()
+        await expect(page).toHaveURL(/\/catalog\/price-lists\/2$/)
+        await expect(row(page, 'Tablero MDF 15mm')).toBeVisible()
     })
 })
